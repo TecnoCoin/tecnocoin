@@ -184,8 +184,8 @@ there before packaging.
 
 The current Windows package is release v15:
 
-- Release page: <https://github.com/TecnoCoin/tecnocoin/releases/tag/v15>
-- Download: <https://github.com/TecnoCoin/tecnocoin/releases/download/v15/TecnoCoin-v15-windows.zip>
+- Release page: [github.com/TecnoCoin/tecnocoin/releases/tag/v15](https://github.com/TecnoCoin/tecnocoin/releases/tag/v15)
+- Download: [TecnoCoin-v15-windows.zip](https://github.com/TecnoCoin/tecnocoin/releases/download/v15/TecnoCoin-v15-windows.zip)
 
 The package is also produced by the two CI workflows and can be built by hand with the steps
 above:
