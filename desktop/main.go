@@ -21,6 +21,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"syscall"
@@ -36,7 +37,23 @@ const (
 	walletRPCPort = 22590
 )
 
+// nativeMode is set once the interface choice is known, so fatal() knows
+// whether it can show a message box instead of dying silently.
+var nativeMode bool
+
 func main() {
+	defer func() {
+		if r := recover(); r != nil {
+			stack := debug.Stack()
+			slog.Crash(r, stack)
+			fatalBox(fmt.Sprintf("TecnoCoin could not start:\n\n%v\n\nThe details were written to:\n%s", r, slog.Path()))
+			os.Exit(1)
+		}
+	}()
+	appMain()
+}
+
+func appMain() {
 	var (
 		demo      = flag.Bool("demo", false, "run with a simulated node and wallet (no binaries needed)")
 		selftest  = flag.Bool("selftest", false, "run automated checks against stub servers and exit")
@@ -44,10 +61,20 @@ func main() {
 		dataDir   = flag.String("data", "", "data folder (default: <exe folder>\\data)")
 		peer      = flag.String("peer", defaultPeer, "seed node to connect to")
 		noBrowser = flag.Bool("no-browser", false, "do not open the browser")
+		uiMode    = flag.String("ui", defaultUI(), "interface to use: native (a real window) or browser")
+		crashTest = flag.Bool("crash-test", false, "internal: check that the crash handler works, then exit")
 	)
 	flag.Parse()
 
 	dir, err := resolveDataDir(*dataDir)
+	usedFallback := false
+	if err != nil && *uiMode == "native" {
+		// A native build must never exit silently: with no console, a failed
+		// folder would look like the program does nothing at all.
+		if alt, aerr := fallbackDataDir(); aerr == nil {
+			dir, err, usedFallback = alt, nil, true
+		}
+	}
 	if err != nil {
 		fatal("cannot create the data folder: %v", err)
 	}
@@ -61,8 +88,19 @@ func main() {
 		return
 	}
 
+	slog.SetDir(dir)
+	slog.Stage("start: data folder resolved: %s", dir)
+	if *crashTest {
+		panic("crash handler test: this panic is intentional")
+	}
+
 	app := &App{dataDir: dir, peer: *peer, demo: *demo, token: randomToken()}
+	app.deferNodeStart = *uiMode == "native" && runtime.GOOS == "windows"
 	app.logf("TecnoCoin Desktop starting (data folder: %s)", dir)
+	if usedFallback {
+		app.logf("the folder next to the program could not be used; the data folder is now %s", dir)
+		slog.Stage("data folder: the folder next to the program was unusable, using %s", dir)
+	}
 
 	var backend Backend
 	if *demo {
@@ -77,6 +115,28 @@ func main() {
 		backend = real
 	}
 	app.backend = backend
+	if backend == nil {
+		slog.Stage("backend: none (the node and wallet files were not found)")
+	} else {
+		slog.Stage("backend: created")
+	}
+
+	// Native window: the real Win32 interface, no browser and no HTTP server.
+	if *uiMode == "native" {
+		if runtime.GOOS != "windows" {
+			app.logf("the native window is only available on Windows; using the browser interface instead")
+		} else {
+			nativeMode = true
+			app.logf("opening the native window")
+			slog.Stage("native window: constructing")
+			runNativeUI(app, backend)
+			slog.Stage("native window: closed, shutting down")
+			if backend != nil {
+				backend.Shutdown()
+			}
+			return
+		}
+	}
 
 	ln, err := net.Listen("tcp", *addr)
 	if err != nil && *addr != "127.0.0.1:0" {
@@ -124,6 +184,27 @@ func main() {
 	select {}
 }
 
+// fallbackDataDir is used when the folder next to the program is not writable,
+// so the window can still open and say what happened.
+func fallbackDataDir() (string, error) {
+	base, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Join(base, "TecnoCoin")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	return dir, nil
+}
+
+func defaultUI() string {
+	if runtime.GOOS == "windows" {
+		return "native"
+	}
+	return "browser"
+}
+
 func resolveDataDir(flagVal string) (string, error) {
 	dir := flagVal
 	if dir == "" {
@@ -152,10 +233,12 @@ func randomToken() string {
 }
 
 func openBrowser(url string) {
+	if runtime.GOOS == "windows" {
+		openBrowserWindows(url)
+		return
+	}
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
-	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
 	case "darwin":
 		cmd = exec.Command("open", url)
 	default:
@@ -166,19 +249,51 @@ func openBrowser(url string) {
 	}
 }
 
+// openBrowserWindows opens the interface in its own window (Edge or Chrome app mode),
+// falling back to the default browser when neither is found or startable.
+func openBrowserWindows(url string) {
+	candidates := []string{
+		"msedge.exe",
+		`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`,
+		`C:\Program Files\Microsoft\Edge\Application\msedge.exe`,
+		"chrome.exe",
+		`C:\Program Files\Google\Chrome\Application\chrome.exe`,
+		`C:\Program Files (x86)\Google\Chrome\Application\chrome.exe`,
+	}
+	for _, c := range candidates {
+		p, err := exec.LookPath(c)
+		if err != nil {
+			continue
+		}
+		if err := exec.Command(p, "--app="+url).Start(); err == nil {
+			return
+		}
+	}
+	if err := exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start(); err != nil {
+		log.Printf("could not open the browser automatically: %v", err)
+	}
+}
+
 func fatal(format string, args ...any) {
-	fmt.Fprintf(os.Stderr, format+"\n", args...)
+	msg := fmt.Sprintf(format, args...)
+	fmt.Fprintln(os.Stderr, msg)
+	slog.Stage("FATAL: %s", msg)
+	if nativeMode {
+		// No console in a windowsgui build: a box is the only way to be seen.
+		fatalBox(msg)
+	}
 	os.Exit(1)
 }
 
 // ---------- App: shared state, logging and HTTP routes ----------
 
 type App struct {
-	dataDir string
-	peer    string
-	demo    bool
-	token   string
-	backend Backend
+	dataDir        string
+	deferNodeStart bool
+	peer           string
+	demo           bool
+	token          string
+	backend        Backend
 
 	logMu    sync.Mutex
 	logLines []string
@@ -218,6 +333,13 @@ func (a *App) logf(format string, args ...any) {
 	}
 	a.logMu.Unlock()
 	log.Print(line)
+}
+
+// clearLog empties the activity log (the window's Clear button).
+func (a *App) clearLog() {
+	a.logMu.Lock()
+	a.logLines = nil
+	a.logMu.Unlock()
 }
 
 func (a *App) Log() []string {
@@ -313,6 +435,22 @@ func (a *App) routes() http.Handler {
 
 	mux.HandleFunc("/api/wallet/close", a.guard(func(w http.ResponseWriter, r *http.Request) {
 		if err := a.backend.CloseWallet(); err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true})
+	}))
+
+	mux.HandleFunc("/api/wallet/change-password", a.guard(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			OldPassword string `json:"old_password"`
+			NewPassword string `json:"new_password"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeErr(w, 400, uiErr("badrequest", "bad request"))
+			return
+		}
+		if err := a.backend.ChangeWalletPassword(req.OldPassword, req.NewPassword); err != nil {
 			writeErr(w, 400, err)
 			return
 		}

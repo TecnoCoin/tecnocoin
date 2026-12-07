@@ -265,6 +265,29 @@ async function closeWallet() {
   poll();
 }
 
+async function changePassword() {
+  const oldp = $("pass-old").value;
+  const newp = $("pass-new").value;
+  const newp2 = $("pass-new2").value;
+  if (!oldp) return toast(t("t.passneed"), "err");
+  if (newp.length < 8) return toast(t("t.short"), "err");
+  if (newp !== newp2) return toast(t("t.mismatch"), "err");
+  const btn = $("btn-pass-go");
+  btn.disabled = true;
+  try {
+    await api("/api/wallet/change-password", { old_password: oldp, new_password: newp });
+    $("pass-overlay").hidden = true;
+    $("pass-old").value = "";
+    $("pass-new").value = "";
+    $("pass-new2").value = "";
+    toast(t("t.passok"), "ok");
+  } catch (e) {
+    toast(errText(e), "err");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function sendCoins() {
   const addr = $("send-addr").value.trim();
   const amount = $("send-amount").value.trim();
@@ -335,6 +358,9 @@ function wire() {
     if (!card.hidden) $("restore-name").focus();
   });
   $("btn-close-wallet").addEventListener("click", closeWallet);
+  $("btn-changepass").addEventListener("click", () => { $("pass-overlay").hidden = false; $("pass-old").focus(); });
+  $("btn-pass-go").addEventListener("click", changePassword);
+  $("btn-pass-cancel").addEventListener("click", () => { $("pass-overlay").hidden = true; });
   $("btn-send-open").addEventListener("click", () => { $("send-overlay").hidden = false; $("send-addr").focus(); });
   $("btn-send-go").addEventListener("click", sendCoins);
   $("btn-send-cancel").addEventListener("click", () => { $("send-overlay").hidden = true; });

@@ -17,7 +17,12 @@ type Backend interface {
 	CreateWallet(name, password string) (seed string, err error)
 	RestoreWallet(name, password, seed string) error
 	OpenWallet(name, password string) error
+	WalletHasNoPassword() bool
 	CloseWallet() error
+	ChangeWalletPassword(oldPassword, newPassword string) error
+	RescanBlockchain() error
+	ReconnectDaemon() error
+	StartNode() error
 	Send(address, amountTEC string) (txid, feeTEC string, err error)
 	StartMining(threads int) error
 	StopMining() error
@@ -46,15 +51,24 @@ type NodeState struct {
 	Hashrate string `json:"hashrate"`
 	Threads  int    `json:"threads"`
 	Status   string `json:"status"`
+	Busy     bool   `json:"busy_syncing"`
+	Reused   bool   `json:"reused"`
+	TopHash  string `json:"top_block_hash"`
+	Nettype  string `json:"nettype"`
 }
 
 type WalletState struct {
-	Open     bool     `json:"open"`
-	Name     string   `json:"name"`
-	Address  string   `json:"address"`
-	Balance  string   `json:"balance"`
-	Unlocked string   `json:"unlocked"`
-	Wallets  []string `json:"wallets"`
+	Open          bool     `json:"open"`
+	Name          string   `json:"name"`
+	Address       string   `json:"address"`
+	Balance       string   `json:"balance"`
+	Unlocked      string   `json:"unlocked"`
+	Locked        string   `json:"locked"`
+	Wallets       []string `json:"wallets"`
+	Height        int64    `json:"height"`
+	RestoreHeight int64    `json:"restore_height"`
+	FounderMatch  string   `json:"founder_match"` // match, other, or empty when unknown
+	Unprotected   bool     `json:"unprotected"`   // the keys file stores its secret keys unencrypted
 }
 
 // uiError carries a stable code that the interface translates, plus an English fallback.
@@ -150,6 +164,20 @@ func atomicToTEC(atomic string) string {
 		out = "-" + out
 	}
 	return out
+}
+
+// atomicDiff returns a-b as a decimal string, never below zero.
+func atomicDiff(a, b string) string {
+	x, ok1 := new(big.Int).SetString(strings.TrimSpace(a), 10)
+	y, ok2 := new(big.Int).SetString(strings.TrimSpace(b), 10)
+	if !ok1 || !ok2 {
+		return "0"
+	}
+	d := new(big.Int).Sub(x, y)
+	if d.Sign() < 0 {
+		return "0"
+	}
+	return d.String()
 }
 
 // validAddress does a cheap sanity check before sending; the wallet itself validates fully.

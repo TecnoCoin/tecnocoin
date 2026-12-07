@@ -86,7 +86,10 @@
       <div class="card">
         <div class="cardhead">
           <h2 data-i18n="wallet.title">Wallet</h2>
-          <button class="ghost" id="btn-close-wallet" data-i18n="wallet.close">Close</button>
+          <span>
+            <button class="ghost" id="btn-changepass" data-i18n="wallet.changepass">Change password</button>
+            <button class="ghost" id="btn-close-wallet" data-i18n="wallet.close">Close</button>
+          </span>
         </div>
         <div class="balance">
           <span id="balance">0</span><span class="unit">TEC</span>
@@ -169,6 +172,26 @@
     <div class="row">
       <button class="primary" id="btn-send-go" data-i18n="send.go">Confirm the transfer</button>
       <button class="ghost" id="btn-send-cancel" data-i18n="send.cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="pass-overlay" hidden>
+  <div class="modal">
+    <h2 data-i18n="pass.title">Change the wallet password</h2>
+    <label><span data-i18n="pass.old">Current password</span>
+      <input id="pass-old" type="password" dir="ltr" autocomplete="current-password">
+    </label>
+    <label><span data-i18n="f.newpassword">New password (8 characters at least)</span>
+      <input id="pass-new" type="password" dir="ltr" autocomplete="new-password">
+    </label>
+    <label><span data-i18n="f.password2">Confirm the password</span>
+      <input id="pass-new2" type="password" dir="ltr" autocomplete="new-password">
+    </label>
+    <p class="muted small" data-i18n="pass.note">The new password protects the wallet file on this PC. The 25 recovery words stay the same.</p>
+    <div class="row">
+      <button class="primary" id="btn-pass-go" data-i18n="pass.go">Change the password</button>
+      <button class="ghost" id="btn-pass-cancel" data-i18n="send.cancel">Cancel</button>
     </div>
   </div>
 </div>

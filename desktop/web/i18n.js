@@ -119,6 +119,13 @@ I18N.en = {
   "err.wrongpass": "Wrong password",
   "err.nowallet": "Open a wallet first",
   "err.badrequest": "The request could not be read, try again",
+  "wallet.changepass": "Change password",
+  "pass.title": "Change the wallet password",
+  "pass.old": "Current password",
+  "pass.go": "Change the password",
+  "pass.note": "The new password protects the wallet file on this PC. The 25 recovery words stay the same.",
+  "t.passok": "Password changed",
+  "err.oldwallet": "This wallet file was made with an older version of TecnoCoin. Restore it from its 25 recovery words instead (choose Restore on the start screen).",
 };
 
 I18N.ar = {
@@ -226,6 +233,13 @@ I18N.ar = {
   "err.wrongpass": "كلمة السر غلط",
   "err.nowallet": "افتح محفظة الأول",
   "err.badrequest": "الطلب ما اتقراش، جرب تاني",
+  "wallet.changepass": "غيّر كلمة السر",
+  "pass.title": "تغيير كلمة سر المحفظة",
+  "pass.old": "كلمة السر الحالية",
+  "pass.go": "غيّر كلمة السر",
+  "pass.note": "كلمة السر الجديدة بتحمي ملف المحفظة على جهازك. كلمات الاسترداد الـ25 بتفضل زي ما هي.",
+  "t.passok": "كلمة السر اتغيرت",
+  "err.oldwallet": "ملف المحفظة ده اتعمل بنسخة أقدم من TecnoCoin. استعاده من كلمات الاسترداد الـ25 بدل ما تفتحه (اختار استعادة في شاشة البداية).",
 };
 
 I18N.zh = {
@@ -333,6 +347,13 @@ I18N.zh = {
   "err.wrongpass": "密码错误",
   "err.nowallet": "请先打开钱包",
   "err.badrequest": "请求无法读取，请重试",
+  "wallet.changepass": "修改密码",
+  "pass.title": "修改钱包密码",
+  "pass.old": "当前密码",
+  "pass.go": "修改密码",
+  "pass.note": "新密码用于保护本机上的钱包文件。25 个恢复词保持不变。",
+  "t.passok": "密码已修改",
+  "err.oldwallet": "此钱包文件由旧版 TecnoCoin 创建。请改用 25 个恢复词恢复钱包（在初始界面选择“恢复”）。",
 };
 
 I18N.hi = {
@@ -440,6 +461,13 @@ I18N.hi = {
   "err.wrongpass": "पासवर्ड ग़लत है",
   "err.nowallet": "पहले वॉलेट खोलें",
   "err.badrequest": "अनुरोध पढ़ा नहीं गया, फिर कोशिश करें",
+  "wallet.changepass": "पासवर्ड बदलें",
+  "pass.title": "वॉलेट का पासवर्ड बदलें",
+  "pass.old": "मौजूदा पासवर्ड",
+  "pass.go": "पासवर्ड बदलें",
+  "pass.note": "नया पासवर्ड इस कंप्यूटर पर वॉलेट फ़ाइल की सुरक्षा करता है। 25 रिकवरी शब्द वही रहते हैं।",
+  "t.passok": "पासवर्ड बदल गया",
+  "err.oldwallet": "यह वॉलेट फ़ाइल TecnoCoin के पुराने संस्करण से बनी थी। इसे खोलने के बजाय इसके 25 रिकवरी शब्दों से रिकवर करें (शुरुआती स्क्रीन पर रिकवर चुनें)।",
 };
 
 I18N.es = {
@@ -547,6 +575,13 @@ I18N.es = {
   "err.wrongpass": "Contraseña incorrecta",
   "err.nowallet": "Abre primero una cartera",
   "err.badrequest": "No se pudo leer la solicitud, inténtalo otra vez",
+  "wallet.changepass": "Cambiar contraseña",
+  "pass.title": "Cambiar la contraseña de la cartera",
+  "pass.old": "Contraseña actual",
+  "pass.go": "Cambiar la contraseña",
+  "pass.note": "La nueva contraseña protege el archivo de la cartera en este equipo. Las 25 palabras de recuperación no cambian.",
+  "t.passok": "Contraseña cambiada",
+  "err.oldwallet": "Este archivo de cartera se creó con una versión antigua de TecnoCoin. Recupérala con sus 25 palabras de recuperación (elige Recuperar en la pantalla inicial).",
 };
 
 I18N.fr = {
@@ -654,4 +689,11 @@ I18N.fr = {
   "err.wrongpass": "Mot de passe incorrect",
   "err.nowallet": "Ouvrez d'abord un portefeuille",
   "err.badrequest": "La requête n'a pas pu être lue, réessayez",
+  "wallet.changepass": "Changer le mot de passe",
+  "pass.title": "Changer le mot de passe du portefeuille",
+  "pass.old": "Mot de passe actuel",
+  "pass.go": "Changer le mot de passe",
+  "pass.note": "Le nouveau mot de passe protège le fichier du portefeuille sur cet ordinateur. Les 25 mots de récupération restent identiques.",
+  "t.passok": "Mot de passe changé",
+  "err.oldwallet": "Ce fichier de portefeuille a été créé avec une ancienne version de TecnoCoin. Restaurez-le avec ses 25 mots de récupération (choisissez Restaurer sur l'écran d'accueil).",
 };

@@ -57,6 +57,8 @@ func (d *demoBackend) State() (State, error) {
 		Mining:  d.mining,
 		Threads: d.threads,
 		Status:  "OK",
+		TopHash: "d0ca2f0e7834afc707e71b30e6942101084f6f5498ab80720da2ecde251b1f27",
+		Nettype: "mainnet",
 	}
 	if d.mining {
 		st.Node.Hashrate = formatHashrate(float64(d.threads) * 214.0 * 1000)
@@ -67,6 +69,7 @@ func (d *demoBackend) State() (State, error) {
 	if d.open {
 		st.Wallet.Balance = atomicToTEC(intToString(d.balance))
 		st.Wallet.Unlocked = atomicToTEC(intToString(d.balance))
+		st.Wallet.Locked = "0"
 	}
 	st.Wallet.Wallets = []string{"demo-wallet"}
 	return st, nil
@@ -115,10 +118,45 @@ func (d *demoBackend) OpenWallet(name, password string) error {
 	return nil
 }
 
+// WalletHasNoPassword is always false here: the simulated wallet has no keys file.
+func (d *demoBackend) WalletHasNoPassword() bool { return false }
+
 func (d *demoBackend) CloseWallet() error {
 	d.mu.Lock()
 	d.open = false
 	d.mu.Unlock()
+	return nil
+}
+
+func (d *demoBackend) ChangeWalletPassword(oldPassword, newPassword string) error {
+	if err := checkPassword(newPassword); err != nil {
+		return err
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if !d.open {
+		return uiErr("nowallet", "open a wallet first")
+	}
+	d.app.logf("demo: the wallet password was changed")
+	return nil
+}
+
+func (d *demoBackend) RescanBlockchain() error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if !d.open {
+		return uiErr("nowallet", "open a wallet first")
+	}
+	d.app.logf("demo: full rescan requested")
+	return nil
+}
+
+func (d *demoBackend) StartNode() error {
+	return nil
+}
+
+func (d *demoBackend) ReconnectDaemon() error {
+	d.app.logf("demo: the wallet reached the node")
 	return nil
 }
 
