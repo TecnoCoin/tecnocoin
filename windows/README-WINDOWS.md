@@ -1,7 +1,8 @@
-# TecnoCoin on Windows (test network)
+# TecnoCoin on Windows
 
-This package runs a node and a miner on a normal Windows PC. It is for the test network:
-balances can be wiped when the test chain is reset, and nothing here has value.
+This package runs a node and a miner on a normal Windows PC. It joins the TecnoCoin network,
+which runs on a single seed node. There is no price, no market and no listing, and the chain is
+not scheduled for a reset.
 
 ## What you need
 

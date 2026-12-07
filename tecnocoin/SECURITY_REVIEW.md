@@ -97,7 +97,7 @@ untouched upstream code).
 1. Founder keys: replaced with the real founder public keys on 2026-12-04 and the test key
    files deleted (the old test secrets stay in git history). The premine-at-height-0 check
    must be done by hand with the real founder wallet; CI skips it.
-2. No checkpoints, no seed nodes: peer discovery and reorg protection are manual.
+2. No checkpoints: peers come from the single seed node, and reorg protection is manual.
 3. Fees are unchanged in atomic units while `COIN` is 10x smaller, so a fee is 10x larger
    in TEC terms than the same fee was in XMR. Intentional so far, but it should be a
    conscious choice before launch.

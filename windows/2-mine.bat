@@ -1,7 +1,7 @@
 @echo off
 rem TecnoCoin miner for a home PC.
 rem
-rem   2-mine.bat         mine on the real test network. Edit ADDRESS below first (SEED is already set).
+rem   2-mine.bat         mine on the network. Edit ADDRESS below first (SEED is already set).
 rem   2-mine.bat test    local-only test. Private chain on this PC, no network, no seed needed.
 rem                      It mines a few blocks in a minute or two and then stops. Needs a T address.
 rem

@@ -86,4 +86,4 @@ Never share the wallets folder or the password. Whoever has the files and the pa
 
 ## Important
 
-The network is a testnet at this stage. Do not put real money in it, and do not treat it as a tradable coin.
+The network is new and early, running on a single seed node. There is no price, no market and no exchange, and the chain is not scheduled for a reset.

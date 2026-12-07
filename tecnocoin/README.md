@@ -1,28 +1,28 @@
 # TecnoCoin (TEC)
 
-## Experimental test network - not a product
+## A new, early network
 
-- This is an experimental test network. It can be reset, wiped or replaced at any time, and
-  any balance on it can disappear with the reset. Do not put value on it, do not buy or sell
-  it, and do not treat a balance as an investment.
+- TecnoCoin is a new, early network, running on a single seed node. The chain is not
+  scheduled for a reset.
 - Premine, stated plainly: the genesis block pays 950,000 TEC to one founder address. That is
   5% of the 19,000,000 TEC cap, it is spendable after block 60, and it is the only premine.
   The remaining 18,050,000 TEC is mined, 100% of every block reward going to the miner, with
   no founder cut and no tail emission.
-- There is no price, no market, no listing and no promise of value. Nothing here is an offer,
-  a security, or a promise of profit, and no one should expect to make money from it.
+- There is no price, no market, no listing, no exchange and no promise of value. Nothing here
+  is an offer, a security, or a promise of profit, and no one should expect to make money from
+  it.
 - The software is provided as is, without warranty, under the BSD 3-clause licence.
 - What the network is for: testing the chain, the wallets and the p2p code in public, with
   people who want to help find bugs. Bugs are expected. Report them; do not rely on it.
 
 
-CryptoNote chain forked from Monero v0.18.5.1 (RandomX unmodified). Local isolated test network only, not launched.
+CryptoNote chain forked from Monero v0.18.5.1 (RandomX unmodified). One public seed node; no other peers yet.
 
 - Cap 19,000,000 TEC, atomic unit 10^-11 (11 decimals), no tail emission.
-- Genesis premine 950,000 TEC (5%) to the founder address (TEST address for now, replace before any launch).
+- Genesis premine 950,000 TEC (5%) to the founder address, fixed in the genesis transaction.
 - 18,050,000 TEC mined. 100% of every block reward goes to the miner. No founder cut.
 - 30 second blocks, every hard fork up to v16 active from block 1.
-- Addresses start with T. P2P 22580, RPC 22581, ZMQ 22582. No seed nodes.
+- Addresses start with T. P2P 22580, RPC 22581, ZMQ 22582. Seed node 51.21.44.144:22580.
 - CI (`.github/workflows/build.yml`) builds, runs the genesis tool, difficulty and emission simulations and a node/wallet/mining/sync test.
 - Launch consideration: ring size is 16, but until the chain has history there are fewer
   than 16 distinct decoys and upstream `wallet2` pads rings by repeating outputs, so

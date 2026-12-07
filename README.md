@@ -5,10 +5,9 @@ Monero codebase. It keeps Monero's privacy design (RingCT transactions and steal
 and its RandomX proof of work, and replaces the money: a fixed cap of 19,000,000 TEC, a 5%
 premine, and a 30 second block target.
 
-**This is a test network, not a product.** It can be reset, wiped or replaced at any time, and
-any balance on it can disappear with the reset. Do not put value on it, do not buy or sell it,
-and do not treat a balance as an investment. There is no price, no market and no listing, and
-nothing here is an offer, a security or a promise of profit.
+**TecnoCoin is a new, early network, running on a single seed node.** There is no price, no
+market, no listing and no exchange, and the chain is not scheduled for a reset. Nothing here is
+an offer, a security or a promise of profit, and a balance is not an investment.
 
 - Block 0 pays 950,000 TEC to a single founder address. That is 5% of the cap, it becomes
   spendable after block 60, and it is the only premine. Every mined block pays 100% to the
@@ -212,7 +211,7 @@ bin\tecnocoin-wallet-rpc.exe   the wallet service
 | `src/` | the daemon, wallets, p2p and consensus code |
 | `desktop/` | the Go desktop app (wallet and miner interface) |
 | `tecnocoin/` | project scripts: CI test, emission simulation, genesis tool, launch notes |
-| `docs/` | test network notes, and the upstream Monero README for other platforms |
+| `docs/` | network and launch notes, and the upstream Monero README for other platforms |
 | `windows/` | launcher scripts and Windows notes |
 | `site/` | source of the download page |
 | `.github/workflows/` | build, windows, desktop, linux-portable and diagnostics jobs |

@@ -1,4 +1,4 @@
-# Public test network: seed nodes, hosting, rehearsal (item 3)
+# Public network launch: seed nodes, hosting, rehearsal (item 3)
 
 Nothing here has been signed up for or purchased. Prices and terms were read on the
 providers' own pages on 4 December 2026 and change often; confirm at checkout.
@@ -79,8 +79,8 @@ Phase 3, hours 36 to 48
 Evidence to keep for the report: per-hour height and hash table, reorg events, sync times,
 restore balance match, and any crash with its log excerpt.
 
-Reset rule: this is a test network. If consensus looks wrong, wipe both nodes and start a new
-chain; there is no value to protect and no need to patch a bad chain in place.
+Chain rule: the chain is not scheduled for a reset. If consensus looks wrong, diagnose it and
+fix forward on the same chain; starting a new chain would discard every balance mined so far.
 
 ## What needs the founder
 
