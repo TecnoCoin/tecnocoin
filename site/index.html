@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>TecnoCoin test network</title>
+<style>
+:root{--bg:#f6f7f9;--fg:#1c2127;--mut:#59636e;--line:#d5dae0;--warn:#fff4d6;--warnl:#e0b84a;--card:#fff;--acc:#1f5f8b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,"Segoe UI",Tahoma,Arial,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:0 18px 48px}
+.notice{background:var(--warn);border-bottom:2px solid var(--warnl)}
+.notice .wrap{padding-top:18px;padding-bottom:18px}
+.notice h2{margin:0 0 8px;font-size:1.15rem}
+.notice ul{margin:0;padding-inline-start:1.2em}
+.notice li{margin:4px 0}
+header .wrap{padding-top:28px}
+h1{margin:0 0 4px;font-size:1.9rem}
+.sub{min-height:0;color:var(--mut);margin:0 0 18px}
+.lang{display:flex;gap:8px;margin:14px 0 0}
+.lang button{border:1px solid var(--line);background:var(--card);padding:6px 14px;border-radius:6px;font:inherit;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin:18px 0}
+h3{margin:0 0 10px;font-size:1.15rem}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.ph{display:inline-block;border:1px dashed var(--mut);color:var(--mut);padding:2px 10px;border-radius:5px;font-family:ui-monospace,Consolas,monospace;font-size:.9rem}
+code,pre{unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;font-size:.92rem}
+pre{background:#eef1f4;padding:10px 12px;border-radius:6px;overflow:auto;direction:ltr;text-align:left;margin:8px 0}
+ol{padding-inline-start:1.4em}li{margin:6px 0}
+footer{color:var(--mut);font-size:.9rem}
+[data-l=ar]{display:none}
+body.ar [data-l=en]{display:none}
+body.ar [data-l=ar]{display:revert}
+body.ar ol[data-l=ar],body.ar div[data-l=ar],body.ar p[data-l=ar],body.ar td[data-l=ar]{display:revert}
+body.ar{direction:rtl}
+</style>
+</head>
+<body>
+<div class="notice"><div class="wrap">
+<div data-l="en">
+<h2>Experimental test network, not a product</h2>
+<ul>
+<li>This is an experimental test network. It can be reset, wiped or replaced at any time, and any balance on it can disappear with the reset. Do not put value on it, do not buy or sell it, and do not treat a balance as an investment.</li>
+<li>Premine, stated plainly: the genesis block pays 950,000 TEC to one founder address. That is 5% of the 19,000,000 TEC cap, it is spendable after block 60, and it is the only premine. The remaining 18,050,000 TEC is mined, 100% of every block reward going to the miner, with no founder cut and no tail emission.</li>
+<li>There is no price, no market, no listing and no promise of value. Nothing here is an offer, a security, or a promise of profit.</li>
+<li>The software is provided as is, without warranty, under the BSD 3-clause licence.</li>
+<li>What the network is for: testing the chain, the wallets and the p2p code in public, with people who want to help find bugs. Bugs are expected. Report them; do not rely on it.</li>
+</ul>
+</div>
+<div data-l="ar" dir="rtl">
+<h2>شبكة تجريبية، وليست منتجاً</h2>
+<ul>
+<li>هذه شبكة تجريبية. ممكن تتصفّر أو تتمسح أو تتغيّر في أي وقت، وأي رصيد عليها ممكن يختفي مع التصفير. لا تضع عليها أي قيمة، ولا تشتريها ولا تبيعها، ولا تعتبر الرصيد استثماراً.</li>
+<li>الـ premine بوضوح: بلوك الجينيسيس يدفع 950,000 TEC لعنوان مؤسس واحد. ده 5% من الحد الأقصى 19,000,000 TEC، وقابل للصرف بعد البلوك 60، وهو الـ premine الوحيد. الـ 18,050,000 TEC الباقية تُعدَّن، وكل مكافأة بلوك (100%) تذهب للمُعدِّن، بدون حصة للمؤسس وبدون إصدار دائم بعد النهاية.</li>
+<li>لا يوجد سعر ولا سوق ولا إدراج ولا وعد بأي قيمة. لا شيء هنا عرض أو ورقة مالية أو وعد بربح.</li>
+<li>البرنامج مقدَّم كما هو بدون أي ضمان، تحت رخصة BSD 3-clause.</li>
+<li>الغرض من الشبكة: اختبار السلسلة والمحافظ وكود الـ p2p علناً مع ناس يريدون المساعدة في إيجاد الأخطاء. الأخطاء متوقعة. بلّغ عنها، ولا تعتمد على الشبكة.</li>
+</ul>
+</div>
+</div></div>
+
+<header><div class="wrap">
+<h1>TecnoCoin (TEC) test network</h1>
+<p class="sub"><span data-l="en">Windows node, miner and wallet for testers. Based on Monero v0.18.5.1 (RandomX unmodified).</span><span data-l="ar" dir="rtl">نود ومُعدِّن ومحفظة للويندوز للمختبرين. مبني على Monero v0.18.5.1 (RandomX بدون تعديل).</span></p>
+<div class="lang"><button id="b-en" aria-pressed="true">English</button><button id="b-ar" aria-pressed="false">العربية</button></div>
+</div></header>
+
+<main class="wrap">
+<section>
+<h3><span data-l="en">Downloads</span><span data-l="ar">التحميل</span></h3>
+<p data-l="en">Links are not live yet. They will be filled in after the legal check.</p>
+<p data-l="ar" dir="rtl">الروابط لسه مش شغالة. هتتحط بعد المراجعة القانونية.</p>
+<table>
+<tr><th>File</th><th>Link</th><th>SHA-256</th></tr>
+<tr><td><code>tecnocoin-windows.zip</code> (tecnocoind.exe, tecnocoin-wallet-cli.exe, .bat files)</td><td><span class="ph">DOWNLOAD_LINK_PLACEHOLDER</span></td><td><span class="ph">SHA256_PLACEHOLDER</span></td></tr>
+<tr><td><code>Source code</code></td><td><span class="ph">SOURCE_LINK_PLACEHOLDER</span></td><td>-</td></tr>
+</table>
+</section>
+
+<section>
+<h3><span data-l="en">How to run</span><span data-l="ar">طريقة التشغيل</span></h3>
+<ol data-l="en">
+<li>Unzip the whole package into one folder. Do not run the files from inside the zip.</li>
+<li>Windows may warn about an unknown publisher, because the files are not code-signed. Only run files you downloaded from the link on this page and whose SHA-256 matches.</li>
+<li>Open <code>1-run-node.bat</code> in Notepad and replace <code>SEED_IP_HERE:22580</code> with the seed address published by the project. Then double-click it and leave the window open.</li>
+<li>Create your own wallet with <code>3-wallet.bat</code>. Write the 25-word seed on paper and keep it offline. Never share it and never type it into a website or a chat.</li>
+<li>To mine, put your own address in <code>2-mine.bat</code>. It uses 1 thread. A weak PC mines slowly, which is normal.</li>
+</ol>
+<ol data-l="ar" dir="rtl">
+<li>فكّ الضغط عن الحزمة كلها في فولدر واحد. لا تشغّل الملفات من داخل الـ zip.</li>
+<li>ويندوز ممكن يحذّرك من ناشر غير معروف لأن الملفات مش موقّعة. شغّل بس الملفات اللي نزّلتها من الرابط في الصفحة دي، وتأكد إن الـ SHA-256 متطابق.</li>
+<li>افتح <code>1-run-node.bat</code> بالنوتباد وبدّل <code>SEED_IP_HERE:22580</code> بعنوان الـ seed اللي ينشره المشروع. بعدين اضغط عليه مرتين واترك النافذة مفتوحة.</li>
+<li>اعمل محفظتك بنفسك بـ <code>3-wallet.bat</code>. اكتب الـ 25 كلمة (seed) على ورق واحفظها بعيد عن النت. لا تشاركها ولا تكتبها في أي موقع أو شات.</li>
+<li>للتعدين، حط عنوانك أنت في <code>2-mine.bat</code>. بيستخدم thread واحد. الجهاز الضعيف بيعدّن ببطء، وده طبيعي.</li>
+</ol>
+</section>
+
+<section>
+<h3><span data-l="en">Network facts</span><span data-l="ar">معلومات الشبكة</span></h3>
+<table>
+<tr><td>p2p port</td><td><code>22580</code></td></tr>
+<tr><td>RPC port (local only)</td><td><code>22581</code></td></tr>
+<tr><td>ZMQ port</td><td><code>22582</code></td></tr>
+<tr><td>Seed node</td><td><span class="ph">SEED_IP_PLACEHOLDER:22580</span></td></tr>
+<tr><td data-l="en">Max supply / premine</td><td data-l="en">19,000,000 TEC / 950,000 TEC to one founder address (5%)</td></tr>
+<tr><td data-l="ar" dir="rtl">الحد الأقصى / الـ premine</td><td data-l="ar" dir="rtl">19,000,000 TEC / ‏950,000 TEC لعنوان مؤسس واحد (5%)</td></tr>
+</table>
+</section>
+
+<section>
+<h3><span data-l="en">Report a bug</span><span data-l="ar">بلّغ عن خطأ</span></h3>
+<p data-l="en">Contact: <span class="ph">CONTACT_PLACEHOLDER</span></p>
+<p data-l="ar" dir="rtl">التواصل: <span class="ph">CONTACT_PLACEHOLDER</span></p>
+</section>
+
+<footer>
+<p data-l="en">Not Monero and not a Monero Project release. Upstream code is used under the BSD 3-clause licence; upstream copyright notices are kept in the source.</p>
+<p data-l="ar" dir="rtl">ليست Monero وليست إصداراً من مشروع Monero. كود Monero مستخدم تحت رخصة BSD 3-clause وإشعارات الحقوق محفوظة في الكود.</p>
+</footer>
+</main>
+<script>
+function set(l){document.body.classList.toggle('ar',l==='ar');document.documentElement.dir=l==='ar'?'rtl':'ltr';
+document.getElementById('b-en').setAttribute('aria-pressed',l==='en');
+document.getElementById('b-ar').setAttribute('aria-pressed',l==='ar');}
+document.getElementById('b-en').onclick=()=>set('en');
+document.getElementById('b-ar').onclick=()=>set('ar');
+if(location.hash==='#ar')set('ar');
+</script>
+</body></html>

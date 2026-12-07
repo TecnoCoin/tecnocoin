@@ -1,0 +1,65 @@
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake pkg-config libboost-all-dev libssl-dev libzmq3-dev libunbound-dev libsodium-dev libunwind8-dev liblzma-dev libreadline6-dev libexpat1-dev libpgm-dev libhidapi-dev libusb-1.0-0-dev libprotobuf-dev protobuf-compiler libudev-dev ccache python3
+      - uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-${{ github.run_id }}-${{ github.sha }}
+      - name: configure
+        run: |
+          export CCACHE_DIR=~/.ccache
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+      - name: genesis tool (build, run, checks)
+        run: |
+          export CCACHE_DIR=~/.ccache
+          cmake --build build -j$(nproc) --target tecnocoin_genesis_tool 2>&1 | tail -n 60
+          ./build/bin/tecnocoin-genesis-tool | tee genesis_tool_output.txt
+      - name: genesis constant matches the genesis tool
+        run: |
+          tool=$(./build/bin/tecnocoin-genesis-tool | sed -n 's/^GENESIS_TX = "\([0-9a-f]*\)"$/\1/p')
+          const=$(grep -o 'GENESIS_TX = "[0-9a-f]*"' src/cryptonote_config.h | head -1 | sed 's/.*"\([0-9a-f]*\)".*/\1/')
+          echo "tool:     $tool"
+          echo "constant: $const"
+          test -n "$tool" && test "$tool" = "$const"
+      - name: build daemon and wallets
+        run: |
+          export CCACHE_DIR=~/.ccache
+          cmake --build build -j$(nproc) --target daemon simplewallet wallet_rpc_server tecnocoin_difficulty_sim 2>&1 | tail -n 100
+      - name: difficulty simulation (real next_difficulty)
+        run: ./build/bin/tecnocoin-difficulty-sim | tee difficulty_output.txt
+      - name: emission simulation
+        run: g++ -O2 -o emission_sim tecnocoin/emission_sim.cpp && ./emission_sim | tee emission_output.txt
+      - name: integration test (node, wallets, mining, sync)
+        run: python3 tecnocoin/ci_test.py 2>&1 | tee integration_output.txt
+      - name: list binaries
+        run: ls -la build/bin
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tecnocoin-bins
+          path: |
+            build/bin/tecnocoind
+            build/bin/tecnocoin-wallet-cli
+            build/bin/tecnocoin-wallet-rpc
+            build/bin/tecnocoin-genesis-tool
+            genesis_tool_output.txt
+            difficulty_output.txt
+            emission_output.txt
+            integration_output.txt

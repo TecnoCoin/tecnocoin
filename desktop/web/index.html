@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-token" content="__TOKEN__">
+<title>TecnoCoin — wallet and miner</title>
+<link rel="icon" href="/static/favicon.png">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="/static/logo-64.png" alt="TEC" class="logo">
+    <div>
+      <h1>TecnoCoin</h1>
+      <p class="tag" data-i18n="app.tag">Wallet and mining — everything runs on your PC</p>
+    </div>
+  </div>
+  <div class="pills" id="pills">
+    <span class="pill" id="pill-node">Node: starting…</span>
+    <span class="pill" id="pill-peers">Peers: —</span>
+    <span class="pill" id="pill-mining" hidden>Mining · —</span>
+    <span class="pill demo" id="pill-demo" hidden data-i18n="pill.demo">Demo mode</span>
+    <select id="lang" class="langsel" aria-label="Language"></select>
+  </div>
+</header>
+
+<main>
+  <section id="banner" class="banner" hidden></section>
+
+  <section id="welcome" class="grid two" hidden>
+    <div class="card">
+      <h2 data-i18n="create.title">Create a new wallet</h2>
+      <p class="muted" data-i18n="create.lead">The wallet is created on your PC. The 25 recovery words appear once only.</p>
+      <label><span data-i18n="f.walletname">Wallet name</span>
+        <input id="new-name" type="text" dir="ltr" placeholder="my-wallet" autocomplete="off">
+      </label>
+      <label><span data-i18n="f.password">Password (8 characters at least)</span>
+        <input id="new-pass" type="password" dir="ltr" autocomplete="new-password">
+      </label>
+      <label><span data-i18n="f.password2">Confirm the password</span>
+        <input id="new-pass2" type="password" dir="ltr" autocomplete="new-password">
+      </label>
+      <button class="primary" id="btn-create" data-i18n="create.btn">Create the wallet</button>
+      <p class="warn small" data-i18n="create.warn">The password cannot be recovered. Whoever has the password and the 25 words owns the money.</p>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="open.title">Open an existing wallet</h2>
+      <p class="muted" data-i18n="open.lead">Choose a wallet that is already on this PC and enter its password.</p>
+      <label><span data-i18n="f.wallet">Wallet</span>
+        <select id="open-name"></select>
+      </label>
+      <label><span data-i18n="f.openpass">Password</span>
+        <input id="open-pass" type="password" dir="ltr" autocomplete="current-password">
+      </label>
+      <button class="primary" id="btn-open" data-i18n="open.btn">Open</button>
+      <p class="muted small" id="no-wallets" hidden data-i18n="open.none">There are no wallets on this PC yet.</p>
+    </div>
+
+    <div class="card full" id="restorecard" hidden>
+      <h2 data-i18n="restore.title">Restore a wallet from the 25 words</h2>
+      <p class="muted" data-i18n="restore.lead">If you have the words of an older wallet, type them in order. A restore rereads the chain from the beginning, so it can take a while.</p>
+      <label><span data-i18n="f.oldname">Wallet name on this PC</span>
+        <input id="restore-name" type="text" dir="ltr" placeholder="old-wallet" autocomplete="off">
+      </label>
+      <label><span data-i18n="f.newpassword">New password (8 characters at least)</span>
+        <input id="restore-pass" type="password" dir="ltr" autocomplete="new-password">
+      </label>
+      <label><span data-i18n="f.password2">Confirm the password</span>
+        <input id="restore-pass2" type="password" dir="ltr" autocomplete="new-password">
+      </label>
+      <label><span data-i18n="f.words">The 25 words in order</span>
+        <textarea id="restore-seed" dir="ltr" rows="3" spellcheck="false" autocomplete="off"></textarea>
+      </label>
+      <button class="primary" id="btn-restore" data-i18n="restore.btn">Restore the wallet</button>
+      <p class="warn small" data-i18n="restore.warn">The words are typed on your PC only. The program never sends them anywhere.</p>
+    </div>
+
+    <p class="muted small full center"><a href="#" id="toggle-restore" data-i18n="restore.toggle">Have the words of an older wallet? Restore it</a></p>
+  </section>
+
+  <section id="walletview" hidden>
+    <div class="grid two">
+      <div class="card">
+        <div class="cardhead">
+          <h2 data-i18n="wallet.title">Wallet</h2>
+          <button class="ghost" id="btn-close-wallet" data-i18n="wallet.close">Close</button>
+        </div>
+        <div class="balance">
+          <span id="balance">0</span><span class="unit">TEC</span>
+        </div>
+        <p class="muted small"><span data-i18n="wallet.available">Available to spend:</span> <span id="unlocked">0</span> TEC</p>
+        <label class="addrlabel"><span data-i18n="wallet.addrlabel">Address (safe to share, this is what you receive on)</span>
+          <div class="addrrow">
+            <code id="address" dir="ltr">—</code>
+            <button class="ghost" id="btn-copy-addr" data-i18n="wallet.copy">Copy</button>
+          </div>
+        </label>
+        <button class="primary" id="btn-send-open" data-i18n="wallet.send">Send TEC</button>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="mine.title">Mining</h2>
+        <p class="muted small" data-i18n="mine.lead">Mining starts the node and connects to the public server. Rewards are paid to the open wallet's address.</p>
+        <label><span data-i18n="mine.threads">Threads</span>
+          <input id="threads" type="number" min="1" max="64" value="2" dir="ltr">
+        </label>
+        <div class="row">
+          <button class="primary" id="btn-mine-start" data-i18n="mine.start">Start mining</button>
+          <button class="danger" id="btn-mine-stop" hidden data-i18n="mine.stop">Stop mining</button>
+        </div>
+        <div class="stats">
+          <div><span class="k" data-i18n="mine.speed">Speed</span><span class="v" id="hashrate">—</span></div>
+          <div><span class="k" data-i18n="mine.block">Block</span><span class="v" id="height">—</span></div>
+          <div><span class="k" data-i18n="mine.peers">Peers</span><span class="v" id="peers">—</span></div>
+        </div>
+        <p class="muted small" data-i18n="mine.note">A reward needs 60 confirmations (about 30 minutes) before it can be spent.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card logcard">
+    <div class="cardhead">
+      <h2 data-i18n="log.title">Activity log</h2>
+      <button class="ghost" id="btn-log" data-i18n="log.show">Show</button>
+    </div>
+    <pre id="log" hidden></pre>
+  </section>
+</main>
+
+<footer>
+  <span data-i18n="foot.note">Runs locally only · no telemetry · nothing leaves your PC</span>
+  <button class="ghost small" id="btn-quit" data-i18n="foot.quit">Quit the program</button>
+</footer>
+
+<div class="overlay" id="seed-overlay" hidden>
+  <div class="modal">
+    <h2 data-i18n="seed.title">Recovery words — write them on paper now</h2>
+    <div class="dangerbox">
+      <strong data-i18n="seed.warn">Warning:</strong>
+      <span data-i18n="seed.body">These 25 words are the key to your money.</span>
+      <ul>
+        <li data-i18n="seed.li1">Write them on paper with a pen, in this order.</li>
+        <li data-i18n="seed.li2">Do not screenshot the screen. Do not send them to anyone, and do not type them into any chat.</li>
+        <li data-i18n="seed.li3">Do not copy them to the clipboard or to a file on the PC.</li>
+        <li data-i18n="seed.li4">Anyone who finds these words can take all the money. If they are lost they cannot be recovered.</li>
+      </ul>
+    </div>
+    <div class="seedgrid" id="seedgrid"></div>
+    <label class="checkline">
+      <input type="checkbox" id="seed-ack"> <span data-i18n="seed.ack">I wrote the 25 words on paper, and I understand they will never be shown again</span>
+    </label>
+    <button class="primary" id="btn-seed-done" disabled data-i18n="seed.done">Done, continue</button>
+  </div>
+</div>
+
+<div class="overlay" id="send-overlay" hidden>
+  <div class="modal">
+    <h2 data-i18n="send.title">Send TEC</h2>
+    <label><span data-i18n="send.addr">Recipient address</span>
+      <input id="send-addr" type="text" dir="ltr" placeholder="T..." autocomplete="off">
+    </label>
+    <label><span data-i18n="send.amount">Amount (TEC)</span>
+      <input id="send-amount" type="text" dir="ltr" placeholder="0.0" autocomplete="off">
+    </label>
+    <p class="muted small" id="send-note" data-i18n="send.note">The fee is calculated automatically. A transfer cannot be undone once it is sent.</p>
+    <div class="row">
+      <button class="primary" id="btn-send-go" data-i18n="send.go">Confirm the transfer</button>
+      <button class="ghost" id="btn-send-cancel" data-i18n="send.cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="/static/i18n.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

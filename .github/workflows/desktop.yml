@@ -1,0 +1,118 @@
+name: desktop
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+  workflow_run:
+    workflows: [windows]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'windows workflow run id to take binaries from'
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  desktop-windows:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      WIN_RUN_ID: ${{ github.event.inputs.run_id || github.event.workflow_run.id }}
+    steps:
+      - name: pick the windows run that supplies the binaries
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$WIN_RUN_ID" ]; then
+            WIN_RUN_ID=$(gh api "repos/${{ github.repository }}/actions/workflows/windows.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          fi
+          echo "windows run id: $WIN_RUN_ID"
+          echo "WIN_RUN_ID=$WIN_RUN_ID" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+      - name: Vet and self test
+        working-directory: desktop
+        run: |
+          go vet ./...
+          go run . -selftest
+      - name: Build the app
+        working-directory: desktop
+        run: go build -trimpath -ldflags "-H=windowsgui -s -w" -o TecnoCoin.exe .
+      - name: Download the node and wallet binaries from the Windows build
+        uses: actions/download-artifact@v4
+        with:
+          name: tecnocoin-windows-binaries
+          run-id: ${{ env.WIN_RUN_ID }}
+          github-token: ${{ github.token }}
+          path: desktop/bin
+      - name: Package
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          Get-ChildItem bin | Select-Object Name,Length | Format-Table -AutoSize | Out-String -Width 200
+          New-Item -ItemType Directory -Force -Path package\bin | Out-Null
+          Copy-Item TecnoCoin.exe package\
+          Copy-Item README-AR.md, README-EN.md, icon.ico package\
+          Get-ChildItem bin -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | ForEach-Object { Copy-Item $_.FullName package\bin\ }
+          Compress-Archive -Path package\* -DestinationPath TecnoCoin-win64.zip -Force
+          Get-FileHash TecnoCoin-win64.zip, TecnoCoin.exe, bin\tecnocoind.exe, bin\tecnocoin-wallet-rpc.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Tee-Object -FilePath SHA256SUMS-desktop.txt
+      - name: Smoke test the packaged app against the real node and wallet binaries (local only, no seed)
+        shell: pwsh
+        working-directory: desktop
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Expand-Archive TecnoCoin-win64.zip -DestinationPath smoke -Force
+          $env:PATH = "$env:SystemRoot\system32;$env:SystemRoot"
+          $data = Join-Path (Get-Location) 'smoke-data'
+          $p = Start-Process -FilePath .\smoke\TecnoCoin.exe -ArgumentList '-no-browser','-listen','127.0.0.1:8899','-data',$data,'-peer','127.0.0.1:22999' -PassThru
+          $base = 'http://127.0.0.1:8899'
+          $ok = $false
+          function Dump { foreach ($f in Get-ChildItem -Recurse $data -Include *.log -ErrorAction SilentlyContinue) { "---- $($f.FullName)"; Get-Content $f.FullName -Tail 25 } }
+          try {
+            for ($i=0; $i -lt 30; $i++) { try { $page = (Invoke-WebRequest -UseBasicParsing "$base/").Content; break } catch { Start-Sleep 2 } }
+            $tok = [regex]::Match($page, '[0-9a-f]{32}').Value
+            if (-not $tok) { throw 'no app token in the page' }
+            "page ok, token length $($tok.Length)"
+            $state = $null
+            for ($i=0; $i -lt 60; $i++) {
+              $state = Invoke-RestMethod "$base/api/state"
+              if ($state.node -and $state.node.running) { break }
+              Start-Sleep 2
+            }
+            "state keys: $(($state | Get-Member -MemberType NoteProperty).Name -join ', ')"
+            ($state | Select-Object -Property * -ExcludeProperty log | ConvertTo-Json -Depth 4 -Compress)
+            $h = @{ 'X-App-Token' = $tok }
+            $body = @{ name = 'ciwallet'; password = 'ci-throwaway-pass' } | ConvertTo-Json
+            $r = Invoke-RestMethod -Method Post -Uri "$base/api/wallet/create" -Headers $h -ContentType 'application/json' -Body $body
+            $words = ($r.seed -split '\s+').Count
+            "wallet create ok, seed words: $words"
+            if ($words -ne 25) { throw "expected a 25 word seed, got $words" }
+            Start-Sleep 5
+            $state = Invoke-RestMethod "$base/api/state"
+            ($state | Select-Object -Property * -ExcludeProperty log | ConvertTo-Json -Depth 4 -Compress)
+            if (-not $state.wallet.open -or -not $state.wallet.address.StartsWith('T')) { throw 'wallet is not open with a T address after create' }
+            "wallet open, address $($state.wallet.address.Substring(0,12))..."
+            $ok = $true
+          } catch {
+            "SMOKE FAILED: $_"
+            Dump
+          } finally {
+            try { Invoke-RestMethod -Method Post -Uri "$base/api/shutdown" -Headers @{ 'X-App-Token' = $tok } | Out-Null } catch {}
+            Start-Sleep 5
+            Get-Process tecnocoind, tecnocoin-wallet-rpc -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+          if (-not $ok) { throw 'smoke test failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tecnocoin-desktop-win64
+          path: |
+            desktop/TecnoCoin-win64.zip
+            desktop/SHA256SUMS-desktop.txt

@@ -1,0 +1,50 @@
+name: windows-diag
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: windows run id whose artifact to test
+        required: false
+permissions:
+  actions: read
+  contents: read
+jobs:
+  diag:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tecnocoin-windows
+          run-id: ${{ inputs.run_id || '47339145107' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: art
+      - name: native run in pwsh and cmd
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Get-ChildItem -Recurse art | Select-Object FullName,Length | Format-Table -AutoSize | Out-String -Width 200
+          Expand-Archive art/pkg/tecnocoin-windows.zip -DestinationPath x -Force
+          Set-Location x/tecnocoin-windows
+          foreach ($exe in 'tecnocoind.exe','tecnocoin-wallet-cli.exe') {
+            foreach ($a in '--version','--help') {
+              "=== $exe $a"
+              $p = Start-Process -FilePath ".\$exe" -ArgumentList $a -NoNewWindow -Wait -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+              "exit code: $($p.ExitCode) (hex 0x{0:X})" -f $p.ExitCode
+              "stdout bytes: $((Get-Item out.txt).Length)"; Get-Content out.txt -TotalCount 5
+              "stderr bytes: $((Get-Item err.txt).Length)"; Get-Content err.txt -TotalCount 5
+            }
+          }
+          "=== cmd /c wallet --version"
+          cmd /c ".\tecnocoin-wallet-cli.exe --version"
+          "cmd exit: $LASTEXITCODE"
+          "=== application event log (last 5 errors)"
+          Get-WinEvent -FilterHashtable @{LogName='Application';Level=2} -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List TimeCreated,ProviderName,Message | Out-String -Width 200
+      - name: wallet with log file
+        shell: cmd
+        continue-on-error: true
+        run: |
+          cd x\tecnocoin-windows
+          tecnocoin-wallet-cli.exe --log-file wl.txt --log-level 4 --version
+          echo exit=%ERRORLEVEL%
+          if exist wl.txt type wl.txt

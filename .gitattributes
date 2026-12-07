@@ -1,0 +1,3 @@
+.gitignore export-ignore
+.gitattributes export-ignore
+version.cmake export-subst

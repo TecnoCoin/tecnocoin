@@ -1,0 +1,126 @@
+name: windows
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['desktop/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            make
+            python
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-boost
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-zeromq
+            mingw-w64-ucrt-x86_64-libsodium
+            mingw-w64-ucrt-x86_64-hidapi
+            mingw-w64-ucrt-x86_64-unbound
+      - name: configure (MSYS2 UCRT64, MinGW-w64 GCC; the MINGW64 repo no longer carries zeromq, libsodium, hidapi or unbound)
+        run: |
+          cmake -S . -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DSTATIC=ON -DUSE_DEVICE_TREZOR=OFF -DARCH=x86-64
+      - name: build tecnocoind and tecnocoin-wallet-cli
+        run: |
+          cmake --build build -j$(nproc) --target daemon simplewallet wallet_rpc_server 2>&1 | tail -n 150
+      - name: list binaries
+        run: |
+          ls -la build/bin
+          ldd build/bin/tecnocoind.exe | grep -vi '/c/windows' || true
+          ldd build/bin/tecnocoin-wallet-cli.exe | grep -vi '/c/windows' || true
+          ldd build/bin/tecnocoin-wallet-rpc.exe | grep -vi '/c/windows' || true
+      - name: smoke test (version)
+        run: |
+          ./build/bin/tecnocoind.exe --version
+          ./build/bin/tecnocoin-wallet-cli.exe --version
+          ./build/bin/tecnocoin-wallet-rpc.exe --version
+      - name: package (exes + launcher scripts)
+        run: |
+          mkdir -p pkg/tecnocoin-windows
+          cp build/bin/tecnocoind.exe build/bin/tecnocoin-wallet-cli.exe pkg/tecnocoin-windows/
+          cp windows/*.bat windows/README-WINDOWS.md pkg/tecnocoin-windows/
+          # the wallet links ICU and iconv dynamically: ship every non-system DLL the exes need
+          for exe in build/bin/tecnocoind.exe build/bin/tecnocoin-wallet-cli.exe; do
+            ldd "$exe" | awk '/=>/ {print $3}' | { grep -i '/ucrt64/' || true; } | sort -u | while read dll; do
+              cp -v "$dll" pkg/tecnocoin-windows/
+            done
+          done
+          ls -la pkg/tecnocoin-windows
+          (cd pkg && python -m zipfile -c tecnocoin-windows.zip tecnocoin-windows)
+          sha256sum pkg/tecnocoin-windows.zip build/bin/*.exe | tee pkg/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tecnocoin-windows
+          path: |
+            build/bin/tecnocoind.exe
+            build/bin/tecnocoin-wallet-cli.exe
+            pkg/tecnocoin-windows.zip
+            pkg/SHA256SUMS.txt
+      - name: binaries for the desktop app (node + wallet-rpc + their DLLs, flat)
+        run: |
+          mkdir -p guibins
+          cp build/bin/tecnocoind.exe build/bin/tecnocoin-wallet-rpc.exe guibins/
+          for exe in build/bin/tecnocoind.exe build/bin/tecnocoin-wallet-rpc.exe; do
+            ldd "$exe" | awk '/=>/ {print $3}' | { grep -i '/ucrt64/' || true; } | sort -u | while read dll; do
+              cp -v "$dll" guibins/
+            done
+          done
+          ls -la guibins
+          sha256sum guibins/*.exe | tee guibins/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tecnocoin-windows-binaries
+          path: guibins/*
+  native-smoke:
+    needs: windows-build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tecnocoin-windows
+          path: art
+      - name: run the packaged exes in plain Windows (no MSYS2 on PATH)
+        shell: pwsh
+        run: |
+          Expand-Archive art/pkg/tecnocoin-windows.zip -DestinationPath x -Force
+          Set-Location x/tecnocoin-windows
+          Get-ChildItem | Select-Object Name,Length | Format-Table -AutoSize | Out-String -Width 200
+          $env:PATH = "$env:SystemRoot\system32;$env:SystemRoot"
+          $fail = $false
+          foreach ($exe in 'tecnocoind.exe','tecnocoin-wallet-cli.exe') {
+            foreach ($a in '--version','--help') {
+              $p = Start-Process -FilePath ".\$exe" -ArgumentList $a -NoNewWindow -Wait -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+              $n = (Get-Item out.txt).Length
+              "$exe $a : exit $($p.ExitCode), stdout $n bytes"
+              if ($n -gt 0) { Get-Content out.txt -TotalCount 2 }
+              if ($p.ExitCode -ne 0 -or $n -eq 0) { $fail = $true }
+            }
+          }
+          if ($fail) { throw "an exe failed or printed nothing" }
+      - name: local mining test with the packaged 2-mine.bat (test mode)
+        shell: pwsh
+        run: |
+          Set-Location x/tecnocoin-windows
+          $env:PATH = "$env:SystemRoot\system32;$env:SystemRoot"
+          $out = & .\tecnocoin-wallet-cli.exe --generate-new-wallet ciwallet --password "" --mnemonic-language English --offline --command address 2>&1 | Out-String
+          $m = [regex]::Match($out, 'T[1-9A-HJ-NP-Za-km-z]{96}')
+          if (-not $m.Success) { "could not read an address from wallet-cli output:"; $out; throw "no address" }
+          "test address: $($m.Value)"
+          $env:ADDRESS = $m.Value; $env:NOPAUSE = "1"; $env:TESTBLOCKS = "5"
+          cmd /c "2-mine.bat test" 2>&1
+          if ($LASTEXITCODE -ne 0) { throw "2-mine.bat test failed with exit $LASTEXITCODE" }

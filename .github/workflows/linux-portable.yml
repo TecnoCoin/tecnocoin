@@ -1,0 +1,81 @@
+name: linux-portable
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/linux-portable.yml']
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'build run id to take binaries from (empty = latest green build on main)'
+        required: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  portable:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: pick build run
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rid="${{ github.event.inputs.run_id }}"
+          if [ -z "$rid" ]; then
+            rid=$(gh api "repos/${{ github.repository }}/actions/workflows/build.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          fi
+          echo "run id: $rid"
+          echo "rid=$rid" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: tecnocoin-bins
+          run-id: ${{ steps.pick.outputs.rid }}
+          github-token: ${{ github.token }}
+          path: in
+      - name: install runtime libs (same as the build host)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libboost-chrono1.74.0 libboost-filesystem1.74.0 libboost-program-options1.74.0 libboost-regex1.74.0 libboost-thread1.74.0 libboost-serialization1.74.0 libzmq5 libsodium23 libreadline8 libhidapi-libusb0 libunbound8 libssl3
+      - name: bundle binary + non-glibc shared libs
+        run: |
+          mkdir -p pkg/tecnocoin-linux/lib
+          cp in/build/bin/tecnocoind pkg/tecnocoin-linux/tecnocoind.bin
+          chmod +x pkg/tecnocoin-linux/tecnocoind.bin
+          ldd pkg/tecnocoin-linux/tecnocoind.bin | tee ldd_before.txt
+          # copy every resolved lib except glibc core pieces (the target host's glibc must be newer, 22.04 = 2.35)
+          ldd pkg/tecnocoin-linux/tecnocoind.bin | awk '/=> \//{print $3}' | while read -r l; do
+            b=$(basename "$l")
+            case "$b" in libc.so*|libm.so*|libpthread.so*|libdl.so*|librt.so*|libresolv.so*|ld-linux*) continue;; esac
+            cp -L "$l" "pkg/tecnocoin-linux/lib/$b"
+          done
+          cat > pkg/tecnocoin-linux/tecnocoind <<'WRAP'
+          #!/bin/sh
+          d="$(dirname "$(readlink -f "$0")")"
+          LD_LIBRARY_PATH="$d/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" exec "$d/tecnocoind.bin" "$@"
+          WRAP
+          sed -i 's/^          //' pkg/tecnocoin-linux/tecnocoind
+          chmod +x pkg/tecnocoin-linux/tecnocoind
+          ls -l pkg/tecnocoin-linux pkg/tecnocoin-linux/lib
+          objdump -T pkg/tecnocoin-linux/tecnocoind.bin | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1 | tee glibc_max.txt
+          objdump -T pkg/tecnocoin-linux/tecnocoind.bin | grep -o 'GLIBCXX_[0-9.]*' | sort -uV | tail -1 | tee glibcxx_max.txt
+      - name: smoke test on a clean ubuntu 24.04 with no extra libs
+        run: |
+          docker run --rm -v "$PWD/pkg/tecnocoin-linux:/t:ro" ubuntu:24.04 sh -c '
+            /t/tecnocoind --version &&
+            mkdir -p /tmp/d && /t/tecnocoind --offline --data-dir /tmp/d --non-interactive --no-igd --restricted-rpc --seed-node 127.0.0.1:1 --help >/dev/null &&
+            /t/tecnocoind --offline --data-dir /tmp/d print_bc 0 2>&1 | head -5
+            ls /tmp/d; ls -l /tmp/d/tecnocoin.log' 2>&1 | tee smoke.txt
+      - name: tar + hashes
+        run: |
+          tar -C pkg -czf tecnocoin-linux-portable.tar.gz tecnocoin-linux
+          sha256sum tecnocoin-linux-portable.tar.gz pkg/tecnocoin-linux/tecnocoind.bin | tee SHA256SUMS-linux.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tecnocoin-linux-portable
+          path: |
+            tecnocoin-linux-portable.tar.gz
+            SHA256SUMS-linux.txt
+            ldd_before.txt
+            smoke.txt
+            glibc_max.txt
+            glibcxx_max.txt
