@@ -11,8 +11,8 @@ and do not treat a balance as an investment. There is no price, no market and no
 nothing here is an offer, a security or a promise of profit.
 
 - Block 0 pays 950,000 TEC to a single founder address. That is 5% of the cap, it becomes
-  spendable after block 60, and it is the only premine. Every mined block pays 100% to the
-  miner: no founder cut, no tail emission.
+ spendable after block 60, and it is the only premine. Every mined block pays 100% to the
+ miner: no founder cut, no tail emission.
 - The software is provided as is, without warranty, under the BSD 3-clause licence.
 - Bugs are expected. Report them; do not rely on it.
 
@@ -85,11 +85,11 @@ The last block with a non-zero reward is block 141,180,708, about 134 years out.
 There is no configuration file and nothing to fill in.
 
 1. Get the Windows package (see [The Windows package](#the-windows-package)) and unpack it into
-   a folder.
+ a folder.
 2. Start `TecnoCoin.exe`. If the package has `TecnoCoin.bat`, that does the same thing and also
-   starts the node for you.
+ starts the node for you.
 3. The app starts `bin\tecnocoind.exe` with `--add-peer 51.21.44.144:22580` and serves the
-   interface at <http://127.0.0.1:8899/>.
+ interface at.
 
 The node needs outbound TCP to `51.21.44.144:22580`. That single address is the only built-in
 entry point: the chain has no DNS seeds, no hardcoded seed list and no DNS checkpoints, so if
@@ -184,8 +184,8 @@ there before packaging.
 
 The current Windows package is release v15:
 
-- Release page: [github.com/TecnoCoin/tecnocoin/releases/tag/v15](https://github.com/TecnoCoin/tecnocoin/releases/tag/v15)
-- Download: [TecnoCoin-v15-windows.zip](https://github.com/TecnoCoin/tecnocoin/releases/download/v15/TecnoCoin-v15-windows.zip)
+- Release page: https://github.com/TecnoCoin/tecnocoin/releases/tag/v15
+- Download: https://github.com/TecnoCoin/tecnocoin/releases/download/v15/TecnoCoin-v15-windows.zip
 
 The package is also produced by the two CI workflows and can be built by hand with the steps
 above:
