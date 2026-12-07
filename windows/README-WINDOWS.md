@@ -9,8 +9,13 @@ balances can be wiped when the test chain is reset, and nothing here has value.
 - About 4 GB of free disk, and at least 2 GB of free RAM if you mine.
 - `tecnocoind.exe`, `tecnocoin-wallet-cli.exe` and these `.bat` files in one folder.
 
-No Windows build of the binaries is published yet. Until it is, either build them on Windows
-(Visual Studio + CMake) or run the Linux binaries inside WSL with the same arguments.
+The Windows app package is published as release v15:
+https://github.com/TecnoCoin/tecnocoin/releases/tag/v15 — it carries `TecnoCoin.exe` with the
+node and the wallet service in `bin\`. This page describes the command-line layout instead: the
+node, `tecnocoin-wallet-cli.exe` and the three `.bat` files, which the `windows` CI workflow
+builds and does not publish as a download. To produce that layout, build it on Windows with
+MSYS2 (`docs/testnet/WINDOWS_BUILD.md`), or run the Linux binaries inside WSL with the same
+arguments.
 
 ## Quick start (3 steps)
 

@@ -182,13 +182,18 @@ there before packaging.
 
 ## The Windows package
 
-No download is published yet. The package is produced by the two CI workflows and can also be
-built by hand with the steps above:
+The current Windows package is release v15:
+
+- Release page: <https://github.com/TecnoCoin/tecnocoin/releases/tag/v15>
+- Download: <https://github.com/TecnoCoin/tecnocoin/releases/download/v15/TecnoCoin-v15-windows.zip>
+
+The package is also produced by the two CI workflows and can be built by hand with the steps
+above:
 
 - `windows.yml` builds the node and the wallet CLI and packages them with the launcher scripts.
 - `desktop.yml` builds the app and packages it with the node and wallet service binaries.
 
-What a package contains:
+What the published package contains:
 
 ```
 TecnoCoin.exe            the app
