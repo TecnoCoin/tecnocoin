@@ -1,4 +1,5 @@
 name: linux-portable
+
 on:
   push:
     branches: [main]
@@ -6,74 +7,299 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: 'build run id to take binaries from (empty = latest green build on main)'
+        description: 'build run id to take binaries from (empty = same commit if green, else latest green build on main)'
         required: false
+
 permissions:
   contents: read
   actions: read
+
 jobs:
   portable:
     runs-on: ubuntu-22.04
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
       - name: pick build run
         id: pick
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REQUESTED: ${{ github.event.inputs.run_id }}
+          SHA: ${{ github.sha }}
         run: |
-          rid="${{ github.event.inputs.run_id }}"
+          set -euo pipefail
+          rid="${REQUESTED:-}"
+
+          # 1) A build for this exact commit, if it went green.
           if [ -z "$rid" ]; then
-            rid=$(gh api "repos/${{ github.repository }}/actions/workflows/build.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')
+            rid=$(gh api "repos/$REPO/actions/workflows/build.yml/runs?head_sha=$SHA&per_page=20" \
+              --jq '[.workflow_runs[] | select(.conclusion=="success")][0].id // empty')
+            if [ -n "$rid" ]; then echo "using the green build for this commit: $rid"; fi
           fi
+
+          # 2) Otherwise the latest green build on main.
+          if [ -z "$rid" ]; then
+            rid=$(gh api "repos/$REPO/actions/workflows/build.yml/runs?branch=main&status=success&per_page=1" \
+              --jq '.workflow_runs[0].id // empty')
+            if [ -n "$rid" ]; then echo "using the latest green build on main: $rid"; fi
+          fi
+
+          # 3) No green build anywhere: say that here, instead of failing later inside download-artifact.
+          if [ -z "$rid" ]; then
+            echo "::error::No successful run of the build workflow exists yet, so there are no Linux binaries to package. Run the build workflow (or wait for a green build on main) and run this workflow again."
+            exit 1
+          fi
+
           echo "run id: $rid"
           echo "rid=$rid" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
+
+      - uses: actions/download-artifact@v5
         with:
           name: tecnocoin-bins
           run-id: ${{ steps.pick.outputs.rid }}
           github-token: ${{ github.token }}
           path: in
-      - name: install runtime libs (same as the build host)
+
+      - name: check the artifact contains the binaries
+        run: |
+          set -euo pipefail
+          ls -la in/build/bin || true
+          for b in tecnocoind tecnocoin-wallet-cli tecnocoin-wallet-rpc; do
+            if [ ! -x "in/build/bin/$b" ]; then
+              echo "::error::Artifact tecnocoin-bins from run ${{ steps.pick.outputs.rid }} does not contain build/bin/$b."
+              exit 1
+            fi
+          done
+
+      - name: install runtime libs (same as the build host) and patchelf
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libboost-chrono1.74.0 libboost-filesystem1.74.0 libboost-program-options1.74.0 libboost-regex1.74.0 libboost-thread1.74.0 libboost-serialization1.74.0 libzmq5 libsodium23 libreadline8 libhidapi-libusb0 libunbound8 libssl3
-      - name: bundle binary + non-glibc shared libs
+          sudo apt-get install -y -qq patchelf libboost-chrono1.74.0 libboost-filesystem1.74.0 libboost-program-options1.74.0 libboost-regex1.74.0 libboost-thread1.74.0 libboost-serialization1.74.0 libzmq5 libsodium23 libreadline8 libhidapi-libusb0 libunbound8 libssl3
+
+      - name: bundle binaries + non-glibc shared libs
         run: |
-          mkdir -p pkg/tecnocoin-linux/lib
-          cp in/build/bin/tecnocoind pkg/tecnocoin-linux/tecnocoind.bin
-          chmod +x pkg/tecnocoin-linux/tecnocoind.bin
-          ldd pkg/tecnocoin-linux/tecnocoind.bin | tee ldd_before.txt
-          # copy every resolved lib except glibc core pieces (the target host's glibc must be newer, 22.04 = 2.35)
-          ldd pkg/tecnocoin-linux/tecnocoind.bin | awk '/=> \//{print $3}' | while read -r l; do
-            b=$(basename "$l")
-            case "$b" in libc.so*|libm.so*|libpthread.so*|libdl.so*|librt.so*|libresolv.so*|ld-linux*) continue;; esac
-            cp -L "$l" "pkg/tecnocoin-linux/lib/$b"
+          set -euo pipefail
+          PKG=pkg/tecnocoin-linux-x86_64
+          mkdir -p "$PKG/lib"
+          for b in tecnocoind tecnocoin-wallet-cli tecnocoin-wallet-rpc; do
+            cp "in/build/bin/$b" "$PKG/$b"
+            chmod +x "$PKG/$b"
           done
-          cat > pkg/tecnocoin-linux/tecnocoind <<'WRAP'
+          ldd "$PKG/tecnocoind" | tee ldd_before.txt
+          # Copy every resolved library except the glibc core pieces. The target host's glibc must be
+          # newer than this build host's (Ubuntu 22.04 = glibc 2.35), everything else travels with us.
+          for b in tecnocoind tecnocoin-wallet-cli tecnocoin-wallet-rpc; do
+            ldd "$PKG/$b" | awk '/=> \//{print $3}' | while read -r l; do
+              n=$(basename "$l")
+              case "$n" in libc.so*|libm.so*|libpthread.so*|libdl.so*|librt.so*|libresolv.so*|ld-linux*) continue;; esac
+              cp -L "$l" "$PKG/lib/$n"
+            done
+          done
+          # No launcher scripts needed: point each binary at the bundled libs.
+          for b in tecnocoind tecnocoin-wallet-cli tecnocoin-wallet-rpc; do
+            patchelf --set-rpath '$ORIGIN/lib' "$PKG/$b"
+          done
+          ls -l "$PKG" "$PKG/lib"
+          objdump -T "$PKG/tecnocoind" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1 | tee glibc_max.txt
+          objdump -T "$PKG/tecnocoind" | grep -o 'GLIBCXX_[0-9.]*' | sort -uV | tail -1 | tee glibcxx_max.txt
+
+      - name: add launcher scripts and README
+        run: |
+          set -euo pipefail
+          PKG=pkg/tecnocoin-linux-x86_64
+
+          # Name it the same way the Windows package is named: TecnoCoin-<tag>-linux-x86_64.
+          BASE=$(git describe --tags --abbrev=0 2>/dev/null || echo dev)
+          if [ "$(git describe --tags --always 2>/dev/null || echo dev)" = "$BASE" ]; then
+            NAME="TecnoCoin-${BASE}-linux-x86_64"
+          else
+            NAME="TecnoCoin-${BASE}-linux-x86_64-$(git rev-parse --short HEAD)"
+          fi
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+
+          cat > "$PKG/1-run-node.sh" <<'RUNSH'
           #!/bin/sh
-          d="$(dirname "$(readlink -f "$0")")"
-          LD_LIBRARY_PATH="$d/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" exec "$d/tecnocoind.bin" "$@"
-          WRAP
-          sed -i 's/^          //' pkg/tecnocoin-linux/tecnocoind
-          chmod +x pkg/tecnocoin-linux/tecnocoind
-          ls -l pkg/tecnocoin-linux pkg/tecnocoin-linux/lib
-          objdump -T pkg/tecnocoin-linux/tecnocoind.bin | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1 | tee glibc_max.txt
-          objdump -T pkg/tecnocoin-linux/tecnocoind.bin | grep -o 'GLIBCXX_[0-9.]*' | sort -uV | tail -1 | tee glibcxx_max.txt
-      - name: smoke test on a clean ubuntu 24.04 with no extra libs
+          # TecnoCoin node for a Linux PC. Keep this window open while the node runs.
+          set -eu
+          cd "$(dirname "$0")"
+          SEED="${SEED:-51.21.44.144:22580}"
+          mkdir -p data
+          echo "Starting the TecnoCoin node. Leave this window open."
+          echo "Data folder: $(pwd)/data"
+          echo "Seed peer : $SEED"
+          echo "Stop the node with Ctrl+C or by closing this window."
+          exec ./tecnocoind --data-dir "$(pwd)/data" --p2p-bind-ip 0.0.0.0 --p2p-bind-port 22580 --rpc-bind-ip 127.0.0.1 --rpc-bind-port 22581 --zmq-rpc-bind-port 22582 --no-igd --hide-my-port --add-peer "$SEED" --non-interactive
+          RUNSH
+
+          cat > "$PKG/2-mine.sh" <<'MINESH'
+          #!/bin/sh
+          # TecnoCoin miner for a home PC. Edit ADDRESS below first, then run ./2-mine.sh
+          set -eu
+          cd "$(dirname "$0")"
+          ADDRESS="${ADDRESS:-PUT_YOUR_T_ADDRESS_HERE}"
+          SEED="${SEED:-51.21.44.144:22580}"
+          THREADS="${THREADS:-1}"
+          RPC=22581
+          DATA="$(pwd)/data"
+
+          if [ "$ADDRESS" = "PUT_YOUR_T_ADDRESS_HERE" ]; then
+            echo "Edit 2-mine.sh and set ADDRESS to your own T address first."
+            exit 1
+          fi
+
+          mkdir -p "$DATA"
+          if ! curl -s -m 3 "http://127.0.0.1:$RPC/get_height" | grep -q height; then
+            echo "Starting the node in the background (log: $DATA/miner-node.log)..."
+            ./tecnocoind --data-dir "$DATA" --p2p-bind-ip 0.0.0.0 --p2p-bind-port 22580 \
+              --rpc-bind-ip 127.0.0.1 --rpc-bind-port "$RPC" --zmq-rpc-bind-port 22582 \
+              --no-igd --hide-my-port --add-peer "$SEED" --non-interactive \
+              >"$DATA/miner-node.log" 2>&1 &
+            i=0
+            while [ "$i" -lt 30 ]; do
+              if curl -s -m 3 "http://127.0.0.1:$RPC/get_height" | grep -q height; then break; fi
+              i=$((i+1)); sleep 2
+            done
+          else
+            echo "A node is already running on this PC, using it."
+          fi
+
+          printf '{"do_background_mining":false,"ignore_battery":true,"miner_address":"%s","threads_count":%s}\n' \
+            "$ADDRESS" "$THREADS" > "$DATA/mine.json"
+
+          echo "Asking the node to mine with $THREADS thread(s). It retries for up to 30 minutes while the node syncs."
+          i=0
+          while [ "$i" -lt 120 ]; do
+            if curl -s -m 10 -X POST "http://127.0.0.1:$RPC/start_mining" \
+              -H 'Content-Type: application/json' --data-binary "@$DATA/mine.json" | grep -q OK; then
+              echo "Mining started. Keep the node running. A weak PC mines slowly, that is normal."
+              exit 0
+            fi
+            i=$((i+1))
+            echo "Not ready yet (node still syncing or has no peers). Retrying in 15 seconds..."
+            sleep 15
+          done
+          echo "The node never accepted mining. It is probably not synced yet; check $DATA/miner-node.log"
+          exit 1
+          MINESH
+
+          cat > "$PKG/3-wallet.sh" <<'WALLETSH'
+          #!/bin/sh
+          # Opens your existing wallet against the local node.
+          set -eu
+          cd "$(dirname "$0")"
+          exec ./tecnocoin-wallet-cli --wallet-file "$(pwd)/mywallet" --daemon-address 127.0.0.1:22581
+          WALLETSH
+
+          chmod +x "$PKG/1-run-node.sh" "$PKG/2-mine.sh" "$PKG/3-wallet.sh"
+
+          GLIBC_MAX=$(cat glibc_max.txt)
+          cat > "$PKG/README-LINUX.md" <<READMEEOF
+          # TecnoCoin on Linux (${BASE})
+
+          This package runs a node and a miner on a normal 64-bit Linux PC. It is the same set of
+          binaries as the Windows package: the daemon, the wallet and the wallet RPC server.
+
+          ## What you need
+
+          - 64-bit x86 Linux (x86_64).
+          - glibc ${GLIBC_MAX#GLIBC_} or newer. That means Ubuntu 22.04 or newer, Debian 12 or newer,
+            Fedora 36 or newer, or any distribution of similar age. The other libraries are bundled
+            in \`lib/\`, so you do not install anything and you do not compile anything.
+          - About 4 GB of free disk, and at least 2 GB of free RAM if you mine.
+          - \`curl\` for the miner script. Every normal distribution has it.
+
+          ## Quick start (3 steps)
+
+          1. Unpack the whole archive: \`tar -xzf ${NAME}.tar.gz\`
+          2. The seed node \`51.21.44.144:22580\` is already set in \`1-run-node.sh\` (\`SEED\`).
+             Change it only if a new seed address is announced.
+          3. Run \`./1-run-node.sh\` and leave the window open. The first sync can take a while.
+
+          ## Mining (optional, for a weak PC)
+
+          1. Open \`2-mine.sh\` in any editor, put your own address (starts with \`T\`) in \`ADDRESS\`. Save.
+          2. Run \`./2-mine.sh\`. It starts the node in the background if one is not running, and asks
+             the node to mine with one thread.
+
+          What to expect on a weak PC: one thread of RandomX is slow, the machine gets warm and the
+          fan runs, and blocks may take a long time. Keep it plugged in. Mining is optional: a node
+          that only relays blocks is useful too.
+
+          ## Wallet
+
+          \`./3-wallet.sh\` opens a wallet named \`mywallet\` in this folder against your local node.
+          To make a new wallet, follow the numbered steps you were sent for the founder keys; the rule
+          is the same for every wallet: the 25 words and the password are written on paper and never
+          typed into a chat.
+
+          ## Seed node note
+
+          The scripts connect with \`--add-peer 51.21.44.144:22580\`. In this fork \`--seed-node\`
+          needs an address (\`--seed-node ip:port\`); the bare flag without an address crashes p2p
+          start-up, so do not use it.
+
+          ## Files and folders
+
+          - \`data/\` is the blockchain. Deleting it means syncing from scratch again.
+          - \`mywallet.keys\` and \`mywallet.address.txt\` are your wallet. Back up the 25 words, not these.
+          - \`lib/\` is the bundled libraries. Keep it next to the binaries.
+          - Logs are in \`data/tecnocoin.log\` (or the file named in the window).
+
+          ## Check the download
+
+          \`sha256sum -c SHA256SUMS-linux.txt\` in the unpacked folder should print OK for every line.
+
+          ## If something goes wrong
+
+          - "Address is not valid": the address must start with \`T\` and be 97 characters.
+          - The node does not sync: check the seed address and that outgoing TCP to port 22580 is allowed.
+          - \`Permission denied\` when running a script: \`chmod +x 1-run-node.sh 2-mine.sh 3-wallet.sh\`.
+          - A firewall prompt: allow the node on private networks, otherwise peers cannot reach you.
+          READMEEOF
+
+          ls -la "$PKG"
+
+      - name: smoke test on clean containers with nothing installed
         run: |
-          docker run --rm -v "$PWD/pkg/tecnocoin-linux:/t:ro" ubuntu:24.04 sh -c '
-            /t/tecnocoind --version &&
-            mkdir -p /tmp/d && /t/tecnocoind --offline --data-dir /tmp/d --non-interactive --no-igd --restricted-rpc --seed-node 127.0.0.1:1 --help >/dev/null &&
-            /t/tecnocoind --offline --data-dir /tmp/d print_bc 0 2>&1 | head -5
-            ls /tmp/d; ls -l /tmp/d/tecnocoin.log' 2>&1 | tee smoke.txt
-      - name: tar + hashes
+          set -euo pipefail
+          PKG=pkg/tecnocoin-linux-x86_64
+          : > smoke.txt
+          for img in ubuntu:24.04 debian:12; do
+            echo "=== $img" | tee -a smoke.txt
+            docker run --rm -v "$PWD/$PKG:/t:ro" "$img" sh -c '
+              /t/tecnocoind --version &&
+              /t/tecnocoin-wallet-cli --version &&
+              /t/tecnocoin-wallet-rpc --version &&
+              mkdir -p /tmp/d && /t/tecnocoind --offline --data-dir /tmp/d --non-interactive --no-igd --restricted-rpc --seed-node 127.0.0.1:1 --help >/dev/null &&
+              echo "all three binaries ran"' 2>&1 | tee -a smoke.txt
+          done
+          if grep -qi 'error while loading' smoke.txt; then
+            echo "::error::a binary failed to load its libraries in the clean container test"
+            exit 1
+          fi
+          if [ "$(grep -c 'all three binaries ran' smoke.txt)" -ne 2 ]; then
+            echo "::error::the clean container test did not pass on both images"
+            exit 1
+          fi
+
+      - name: package archive and checksums
         run: |
-          tar -C pkg -czf tecnocoin-linux-portable.tar.gz tecnocoin-linux
-          sha256sum tecnocoin-linux-portable.tar.gz pkg/tecnocoin-linux/tecnocoind.bin | tee SHA256SUMS-linux.txt
+          set -euo pipefail
+          : "${NAME:?NAME was not set by the packaging step}"
+          mv pkg/tecnocoin-linux-x86_64 "pkg/$NAME"
+          tar -C pkg -czf "$NAME.tar.gz" "$NAME"
+          sha256sum "$NAME.tar.gz" "pkg/$NAME/tecnocoind" | tee SHA256SUMS-linux.txt
+          ls -l "$NAME.tar.gz"
+
       - uses: actions/upload-artifact@v4
         with:
           name: tecnocoin-linux-portable
           path: |
-            tecnocoin-linux-portable.tar.gz
+            *.tar.gz
             SHA256SUMS-linux.txt
             ldd_before.txt
             smoke.txt
