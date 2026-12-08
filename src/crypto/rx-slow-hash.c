@@ -43,6 +43,16 @@
 
 #define RX_LOGCAT	"randomx"
 
+/* The RandomX dataset needs about 2 GB. Building it is optional: light mode
+ * hashes the same blocks, only slower. A machine that cannot hold the dataset
+ * must degrade to light mode, never die, so the allocation is guarded in
+ * rx-dataset-guard.cpp and skipped outright when free memory is short. */
+#define RX_DATASET_MIN_FREE_MB 3000
+
+extern randomx_dataset* rx_alloc_dataset_guarded(randomx_flags flags);
+extern size_t rx_free_memory_mb(void);
+
+
 // Report large page allocation failures as debug messages
 #define alloc_err_msg(x) mdebug(RX_LOGCAT, x);
 
@@ -213,10 +223,10 @@ static void rx_alloc_dataset(randomx_flags flags, randomx_dataset** dataset, int
     return;
   }
 
-  *dataset = randomx_alloc_dataset((flags | RANDOMX_FLAG_LARGE_PAGES) & ~disabled_flags());
+  *dataset = rx_alloc_dataset_guarded((flags | RANDOMX_FLAG_LARGE_PAGES) & ~disabled_flags());
   if (!*dataset) {
     alloc_err_msg("Couldn't allocate RandomX dataset using large pages");
-    *dataset = randomx_alloc_dataset(flags & ~disabled_flags());
+    *dataset = rx_alloc_dataset_guarded(flags & ~disabled_flags());
     if (!*dataset) {
       merror(RX_LOGCAT, "Couldn't allocate RandomX dataset");
     }
@@ -498,8 +508,18 @@ void rx_set_miner_thread(uint32_t value, size_t max_dataset_init_threads) {
   }
 
   const randomx_flags flags = enabled_flags() & ~disabled_flags();
-  rx_alloc_dataset(flags, &main_dataset, 1);
-  rx_init_dataset(max_dataset_init_threads);
+  const size_t free_mb = rx_free_memory_mb();
+  if (free_mb && free_mb < RX_DATASET_MIN_FREE_MB) {
+    minfo(RX_LOGCAT, "Only %u MB of free memory: mining in light mode instead of building the 2 GB dataset",
+      (unsigned)free_mb);
+  } else {
+    rx_alloc_dataset(flags, &main_dataset, 1);
+    if (main_dataset) {
+      rx_init_dataset(max_dataset_init_threads);
+    } else {
+      minfo(RX_LOGCAT, "No RandomX dataset on this machine: mining in light mode");
+    }
+  }
 
   CTHR_RWLOCK_UNLOCK_WRITE(main_dataset_lock);
 }

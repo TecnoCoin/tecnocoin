@@ -157,6 +157,13 @@ func (b *realBackend) startNode() {
 	b.app.logf("node command: %s %s", b.nodeExe, strings.Join(args, " "))
 	slog.Stage("node command: %s %s", b.nodeExe, strings.Join(args, " "))
 	cmd := exec.Command(b.nodeExe, args...)
+	// The RandomX dataset needs about 2 GB. On a PC without that much free,
+	// light mode is the difference between mining and a dead node.
+	cmd.Env = os.Environ()
+	if mb := freeMemoryMB(); mb > 0 && mb < 3000 {
+		cmd.Env = append(cmd.Env, "MONERO_RANDOMX_UMASK=4")
+		b.app.logf("%d MB of free memory: the node will mine in light mode", mb)
+	}
 	logFile, err := os.OpenFile(filepath.Join(b.logDir, "tecnocoind.out.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err == nil {
 		cmd.Stdout, cmd.Stderr = logFile, logFile

@@ -190,6 +190,13 @@ jobs:
           cd "$(dirname "$0")"
           SEED="${SEED:-51.21.44.144:22580}"
           mkdir -p data
+          # The RandomX dataset needs about 2 GB. Below 3 GB free, tell the node to mine
+          # in light mode instead of trying to build it (about 300 MB, slower, same chain).
+          AVAIL=$(awk '/^MemAvailable:/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)
+          if [ "$AVAIL" -gt 0 ] && [ "$AVAIL" -lt 3000 ]; then
+            export MONERO_RANDOMX_UMASK=4
+            echo "Free memory: ${AVAIL} MB. Mining, if you start it, will use light mode."
+          fi
           echo "Starting the TecnoCoin node. Leave this window open."
           echo "Data folder: $(pwd)/data"
           echo "Seed peer : $SEED"
@@ -199,18 +206,28 @@ jobs:
 
           cat > "$PKG/2-mine.sh" <<'MINESH'
           #!/bin/sh
-          # TecnoCoin miner for a home PC. Edit ADDRESS below first, then run ./2-mine.sh
+          # TecnoCoin miner for a home PC.
+          # Run ./2-mine.sh. It makes a wallet if you do not have one, starts the node if it
+          # is not running, and asks the node to mine to that wallet's address.
+          # Optional: set ADDRESS to mine to a different T address, THREADS to change the
+          # thread count (default 1), SEED to change the seed peer.
           set -eu
           cd "$(dirname "$0")"
-          ADDRESS="${ADDRESS:-PUT_YOUR_T_ADDRESS_HERE}"
+          ADDRESS="${ADDRESS:-}"
           SEED="${SEED:-51.21.44.144:22580}"
           THREADS="${THREADS:-1}"
           RPC=22581
           DATA="$(pwd)/data"
+          WALLET="$(pwd)/mywallet"
 
-          if [ "$ADDRESS" = "PUT_YOUR_T_ADDRESS_HERE" ]; then
-            echo "Edit 2-mine.sh and set ADDRESS to your own T address first."
-            exit 1
+          # RandomX asks for a 2 GB dataset as soon as mining starts. On a PC with less
+          # than about 3 GB free that allocation fails and the daemon dies. Below that
+          # line, disable the dataset: mining runs in light mode, slower, but it runs.
+          mem_avail_mb() { awk '/^MemAvailable:/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0; }
+          AVAIL=$(mem_avail_mb)
+          if [ "$AVAIL" -gt 0 ] && [ "$AVAIL" -lt 3000 ]; then
+            export MONERO_RANDOMX_UMASK=4
+            echo "Free memory: ${AVAIL} MB. Mining will run in light mode (slower, about 300 MB) instead of using a 2 GB dataset."
           fi
 
           mkdir -p "$DATA"
@@ -229,10 +246,40 @@ jobs:
             echo "A node is already running on this PC, using it."
           fi
 
+          # No address given: use the wallet in this folder, and make one if it is missing.
+          if [ -z "$ADDRESS" ]; then
+            if [ -f "$WALLET.keys" ] && [ -f "$WALLET.address.txt" ]; then
+              ADDRESS=$(tr -d ' \r\n' < "$WALLET.address.txt")
+            fi
+            if [ -z "$ADDRESS" ]; then
+              echo
+              echo "No wallet in this folder yet, so one will be made now: $WALLET"
+              printf 'Choose a password for the wallet (it is asked once now and when you open it): '
+              stty -echo 2>/dev/null || true
+              read -r WALLET_PASSWORD
+              stty echo 2>/dev/null || true
+              echo
+              [ -n "$WALLET_PASSWORD" ] || { echo "A wallet needs a password. Nothing was created."; exit 1; }
+              echo "The 25 words printed next are the only way to get this money back on another PC."
+              echo "Write them on paper now. Do not screenshot them and do not send them to anyone."
+              echo
+              ./tecnocoin-wallet-cli --generate-new-wallet "$WALLET" --password "$WALLET_PASSWORD" \
+                --mnemonic-language English --daemon-address 127.0.0.1:$RPC --command address 2>&1 \
+                | tee "$DATA/wallet-creation.txt" >&2
+              ADDRESS=$(grep -aoE 'T[1-9A-HJ-NP-Za-km-z]{90,}' "$DATA/wallet-creation.txt" | head -1)
+              [ -n "$ADDRESS" ] || { echo "The wallet was made but its address could not be read. Run ./3-wallet.sh and copy the address."; exit 1; }
+              printf '%s\n' "$ADDRESS" > "$WALLET.address.txt"
+              chmod 600 "$WALLET.keys" "$WALLET.address.txt" 2>/dev/null || true
+              echo
+              echo "Wallet ready. Address: $ADDRESS"
+            fi
+          fi
+
           printf '{"do_background_mining":false,"ignore_battery":true,"miner_address":"%s","threads_count":%s}\n' \
             "$ADDRESS" "$THREADS" > "$DATA/mine.json"
 
-          echo "Asking the node to mine with $THREADS thread(s). It retries for up to 30 minutes while the node syncs."
+          echo "Asking the node to mine with $THREADS thread(s) to $ADDRESS"
+          echo "It retries for up to 30 minutes while the node syncs."
           i=0
           while [ "$i" -lt 120 ]; do
             if curl -s -m 10 -X POST "http://127.0.0.1:$RPC/start_mining" \
@@ -250,17 +297,25 @@ jobs:
 
           cat > "$PKG/3-wallet.sh" <<'WALLETSH'
           #!/bin/sh
-          # Opens your existing wallet against the local node.
+          # Opens your wallet against the local node, and makes one first if there is none.
           set -eu
           cd "$(dirname "$0")"
-          exec ./tecnocoin-wallet-cli --wallet-file "$(pwd)/mywallet" --daemon-address 127.0.0.1:22581
+          WALLET="$(pwd)/mywallet"
+          if [ ! -f "$WALLET.keys" ]; then
+            echo "No wallet in this folder yet, so one will be made now."
+            echo "The 25 words printed next are the only way to get this money back on another PC."
+            echo "Write them on paper now. Do not screenshot them and do not send them to anyone."
+            echo
+            exec ./tecnocoin-wallet-cli --generate-new-wallet "$WALLET" --daemon-address 127.0.0.1:22581
+          fi
+          exec ./tecnocoin-wallet-cli --wallet-file "$WALLET" --daemon-address 127.0.0.1:22581
           WALLETSH
 
           chmod +x "$PKG/1-run-node.sh" "$PKG/2-mine.sh" "$PKG/3-wallet.sh"
 
           GLIBC_MAX=$(cat glibc_max.txt)
           cat > "$PKG/README-LINUX.md" <<READMEEOF
-          # TecnoCoin on Linux (${BASE})
+          # TecnoCoin on Linux (v17)
 
           This package runs a node and a miner on a normal 64-bit Linux PC. It is the same set of
           binaries as the Windows package: the daemon, the wallet and the wallet RPC server.
@@ -268,60 +323,85 @@ jobs:
           ## What you need
 
           - 64-bit x86 Linux (x86_64).
-          - glibc ${GLIBC_MAX#GLIBC_} or newer. That means Ubuntu 22.04 or newer, Debian 12 or newer,
+          - glibc 2.34 or newer. That means Ubuntu 22.04 or newer, Debian 12 or newer,
             Fedora 36 or newer, or any distribution of similar age. The other libraries are bundled
-            in \`lib/\`, so you do not install anything and you do not compile anything.
-          - About 4 GB of free disk, and at least 2 GB of free RAM if you mine.
-          - \`curl\` for the miner script. Every normal distribution has it.
+            in `lib/`, so you do not install anything and you do not compile anything.
+          - About 4 GB of free disk, and 2 GB of free RAM if you mine. With less than about
+            2.5 GB free the miner runs in light mode: about 300 MB, slower, the same blocks and the
+            same rewards. It does not stop.
+          - `curl` for the miner script. Every normal distribution has it.
 
-          ## Quick start (3 steps)
+          ## Quick start (2 steps)
 
-          1. Unpack the whole archive: \`tar -xzf ${NAME}.tar.gz\`
-          2. The seed node \`51.21.44.144:22580\` is already set in \`1-run-node.sh\` (\`SEED\`).
-             Change it only if a new seed address is announced.
-          3. Run \`./1-run-node.sh\` and leave the window open. The first sync can take a while.
+          1. Unpack the whole archive: `tar -xzf TecnoCoin-v17-linux-x86_64.tar.gz`
+          2. Run `./2-mine.sh` and leave the window open.
 
-          ## Mining (optional, for a weak PC)
+          That is the whole path from unpacking to mining. The script makes a wallet in this folder
+          if there is none (it asks for a password once, then prints the 25 words that are the only
+          way to get the money back), starts the node if it is not running, waits for the chain, and
+          asks the node to mine to that wallet's address. The first sync takes a few minutes.
 
-          1. Open \`2-mine.sh\` in any editor, put your own address (starts with \`T\`) in \`ADDRESS\`. Save.
-          2. Run \`./2-mine.sh\`. It starts the node in the background if one is not running, and asks
-             the node to mine with one thread.
+          To mine again later, run `./2-mine.sh` again. It reuses the wallet and the synced chain.
 
-          What to expect on a weak PC: one thread of RandomX is slow, the machine gets warm and the
-          fan runs, and blocks may take a long time. Keep it plugged in. Mining is optional: a node
-          that only relays blocks is useful too.
+          Only want to relay blocks, not mine? Run `./1-run-node.sh` and leave it open.
 
           ## Wallet
 
-          \`./3-wallet.sh\` opens a wallet named \`mywallet\` in this folder against your local node.
-          To make a new wallet, follow the numbered steps you were sent for the founder keys; the rule
-          is the same for every wallet: the 25 words and the password are written on paper and never
-          typed into a chat.
+          `./3-wallet.sh` opens your wallet against your local node, and makes one first if this
+          folder has none. Your address is also saved in `mywallet.address.txt`.
+
+          The 25 words and the password are written on paper and never typed into a chat. Anyone who
+          has the words can take the money; if the PC is lost and the words are gone, the money is gone.
+
+          ## Check the chain yourself
+
+          After the node has synced, this prints the genesis hash your node reports:
+
+              curl -s -X POST http://127.0.0.1:22581/json_rpc \
+                -H 'Content-Type: application/json' \
+                -d '{"jsonrpc":"2.0","id":"0","method":"get_block_header_by_height","params":{"height":0}}'
+
+          It must be c6e1e0670b25337e9653e04f05dc107f333ec6a59895bc836d007e718ae5a63b, the same
+          hash the website prints. If it is not, your node is on a different chain: stop.
+
+          ## Changing the defaults
+
+              THREADS=2 ./2-mine.sh          mine with two threads (leave a core or two for the system)
+              ADDRESS=T... ./2-mine.sh       mine to another address
+              SEED=ip:port ./2-mine.sh       use another seed peer
+
+          ## Memory
+
+          Mining with the full RandomX dataset needs about 2.5 GB of free RAM and is faster. With less,
+          the scripts set `MONERO_RANDOMX_UMASK=4` for you and the node mines in light mode: about
+          300 MB, slower, the same blocks and the same rewards. The daemon also falls back to light
+          mode by itself if the dataset cannot be allocated, so a small PC never loses its node.
 
           ## Seed node note
 
-          The scripts connect with \`--add-peer 51.21.44.144:22580\`. In this fork \`--seed-node\`
-          needs an address (\`--seed-node ip:port\`); the bare flag without an address crashes p2p
+          The scripts connect with `--add-peer 51.21.44.144:22580`. In this fork `--seed-node`
+          needs an address (`--seed-node ip:port`); the bare flag without an address crashes p2p
           start-up, so do not use it.
 
           ## Files and folders
 
-          - \`data/\` is the blockchain. Deleting it means syncing from scratch again.
-          - \`mywallet.keys\` and \`mywallet.address.txt\` are your wallet. Back up the 25 words, not these.
-          - \`lib/\` is the bundled libraries. Keep it next to the binaries.
-          - Logs are in \`data/tecnocoin.log\` (or the file named in the window).
+          - `data/` is the blockchain. Deleting it means syncing from scratch again.
+          - `mywallet.keys` and `mywallet.address.txt` are your wallet. Back up the 25 words, not these.
+          - `lib/` is the bundled libraries. Keep it next to the binaries.
+          - Logs are in `data/tecnocoin.log` (or the file named in the window).
 
           ## Check the download
 
-          \`SHA256SUMS-linux.txt\` sits next to the archive. In the folder where you downloaded both
-          files, run \`sha256sum -c SHA256SUMS-linux.txt\`. It prints OK for the archive.
+          `SHA256SUMS-linux.txt` sits next to the archive. In the folder where you downloaded both
+          files, run `sha256sum -c SHA256SUMS-linux.txt`. It prints OK for the archive.
 
           ## If something goes wrong
 
-          - "Address is not valid": the address must start with \`T\` and be 97 characters.
           - The node does not sync: check the seed address and that outgoing TCP to port 22580 is allowed.
-          - \`Permission denied\` when running a script: \`chmod +x 1-run-node.sh 2-mine.sh 3-wallet.sh\`.
+          - `Permission denied` when running a script: `chmod +x 1-run-node.sh 2-mine.sh 3-wallet.sh`.
           - A firewall prompt: allow the node on private networks, otherwise peers cannot reach you.
+          - The node never accepts mining: it is still syncing. `./2-mine.sh` keeps retrying for 30
+            minutes; `data/miner-node.log` says where it is.
           READMEEOF
 
           ls -la "$PKG"

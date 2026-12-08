@@ -47,6 +47,7 @@ set(crypto_sources
   skein.c
   slow-hash.c
   rx-slow-hash.c
+  rx-dataset-guard.cpp
   CryptonightR_JIT.c
   tree-hash.c)
 
