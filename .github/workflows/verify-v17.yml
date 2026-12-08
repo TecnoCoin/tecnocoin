@@ -47,13 +47,14 @@ jobs:
           grep -avE '^[A-Za-z]{3} [A-Za-z]{3}' run.log | head -40
           sleep 100
           echo "--- daemon log: randomx lines ---"
-          grep -aE 'RandomX|light mode|Miner thread' data/miner-node.log | tail -10 || true
+          ls -la data/ || true
+          grep -aE 'RandomX|light mode|Miner thread|dataset' data/miner-node.log data/tecnocoin.log 2>/dev/null | tail -10 || true
           curl -s -m 5 -X POST http://127.0.0.1:22581/mining_status -d '{}' | grep -o '"speed": [0-9]*' || true
           echo "--- mining_status ---"
           curl -s -m 5 -X POST http://127.0.0.1:22581/mining_status -d '{}' | head -c 400; echo
           echo "--- node alive ---"
           pgrep -x tecnocoind >/dev/null && echo "node alive: yes" || echo "node alive: no"
-          grep -qa 'RandomX dataset initialized' data/miner-node.log && echo "DATASET PATH: full (dataset initialized)" || echo "DATASET PATH: light"
+          if grep -qa 'RandomX dataset initialized' data/miner-node.log data/tecnocoin.log 2>/dev/null; then echo "DATASET PATH: full (dataset initialized)"; else echo "DATASET PATH: light or unknown (no dataset-init line found)"; fi
 
   proof-c-light-mode-block:
     name: proof C - a block mined in light mode is accepted
