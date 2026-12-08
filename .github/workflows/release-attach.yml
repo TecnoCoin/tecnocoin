@@ -62,7 +62,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          gh release view "$TAG" --json assets --jq '.assets[].name' | tee before.txt
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | tee before.txt
           if grep -qx "$ARCHIVE" before.txt; then
             echo "::error::$ARCHIVE is already attached to $TAG; nothing was overwritten"
             exit 1
@@ -71,6 +71,6 @@ jobs:
             echo "::error::SHA256SUMS-linux.txt is already attached to $TAG; nothing was overwritten"
             exit 1
           fi
-          gh release upload "$TAG" "pkg/$ARCHIVE" "pkg/SHA256SUMS-linux.txt"
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" "pkg/$ARCHIVE" "pkg/SHA256SUMS-linux.txt"
           echo "--- assets on $TAG after the upload ---"
-          gh release view "$TAG" --json assets --jq '.assets[].name'
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
