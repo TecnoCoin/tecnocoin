@@ -64,16 +64,27 @@ jobs:
           github-token: ${{ github.token }}
           path: in
 
-      - name: check the artifact contains the binaries
+      - name: locate the binaries inside the artifact
+        id: locate
         run: |
           set -euo pipefail
-          ls -la in/build/bin || true
-          for b in tecnocoind tecnocoin-wallet-cli tecnocoin-wallet-rpc; do
-            if [ ! -x "in/build/bin/$b" ]; then
-              echo "::error::Artifact tecnocoin-bins from run ${{ steps.pick.outputs.rid }} does not contain build/bin/$b."
+          # Do not assume the archive layout: find the three binaries wherever the build put them.
+          find in -maxdepth 6 > in-listing.txt
+          head -80 in-listing.txt
+          BIN=$(dirname "$(find in -type f -name tecnocoind | head -1)")
+          if [ -z "$BIN" ] || [ "$BIN" = "." ]; then
+            echo "::error::Artifact tecnocoin-bins from run ${{ steps.pick.outputs.rid }} does not contain a tecnocoind binary."
+            exit 1
+          fi
+          for b in tecnocoin-wallet-cli tecnocoin-wallet-rpc; do
+            if [ ! -f "$BIN/$b" ]; then
+              echo "::error::$BIN has no $b (artifact layout changed?)"
               exit 1
             fi
           done
+          chmod +x "$BIN"/tecnocoind "$BIN"/tecnocoin-wallet-cli "$BIN"/tecnocoin-wallet-rpc
+          echo "binaries found in $BIN"
+          echo "bin=$BIN" >> "$GITHUB_OUTPUT"
 
       - name: install runtime libs (same as the build host) and patchelf
         run: |
@@ -86,7 +97,7 @@ jobs:
           PKG=pkg/tecnocoin-linux-x86_64
           mkdir -p "$PKG/lib"
           for b in tecnocoind tecnocoin-wallet-cli tecnocoin-wallet-rpc; do
-            cp "in/build/bin/$b" "$PKG/$b"
+            cp "${{ steps.locate.outputs.bin }}/$b" "$PKG/$b"
             chmod +x "$PKG/$b"
           done
           ldd "$PKG/tecnocoind" | tee ldd_before.txt
@@ -305,3 +316,13 @@ jobs:
             smoke.txt
             glibc_max.txt
             glibcxx_max.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tecnocoin-linux-portable-diagnostics
+          path: |
+            in-listing.txt
+            smoke.txt
+            ldd_before.txt
+          if-no-files-found: warn
