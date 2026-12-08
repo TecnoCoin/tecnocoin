@@ -40,8 +40,8 @@
   - [ ] Update src/checkpoints/checkpoints.cpp with a recent hardcoded checkpoint
   - [ ] Update src/blocks/checkpoints.dat with ./monero-blockchain-export --output-file checkpoints.dat --block-stop <recent block height> --blocksdat
   - [ ] Update expected_block_hashes_hash in src/cryptonote_core/blockchain.cpp with checkpoints.dat sha256 hash
-- [ ] Testnet forked
-- [ ] Testnet testing/verification
+- [ ] Pre-release network forked
+- [ ] Pre-release network testing/verification
   - [ ] Ledger
   - [ ] Trezor
   - [ ] Release-specific testing

@@ -8,7 +8,7 @@ mkdir -p /var/lib/tecnocoin
 chown tecnocoin: /var/lib/tecnocoin
 cat > /etc/systemd/system/tecnocoind.service <<'UNIT'
 [Unit]
-Description=TecnoCoin seed node (test network)
+Description=TecnoCoin seed node
 After=network-online.target
 Wants=network-online.target
 

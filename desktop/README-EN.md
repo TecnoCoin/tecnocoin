@@ -32,7 +32,7 @@ The interface is available in English (default), 简体中文, हिन्द�
    - Write them on **paper**, in order, and keep the paper somewhere safe.
    - Never screenshot them, never send them to anyone, never store them in a photo or a notes app.
    - The program blocks copying and screenshots of that screen.
-4. Tick the box and click **Done, continue**. The words are wiped from the page.
+4. Tick the box and click **Done, continue**. The words are cleared from the page.
 
 If you lose the words and keep the password you can still open the wallet on the same PC. If the PC or the files are lost and the words are gone, the money is gone.
 
@@ -86,4 +86,4 @@ Never share the wallets folder or the password. Whoever has the files and the pa
 
 ## Important
 
-The network is new and early, running on a single seed node. There is no price, no market and no exchange, and the chain is not scheduled for a reset.
+The network is new and early, running on a single seed node. There is no price, no market and no exchange.

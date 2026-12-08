@@ -6,7 +6,7 @@ and its RandomX proof of work, and replaces the money: a fixed cap of 19,000,000
 premine, and a 30 second block target.
 
 **TecnoCoin is a new, early network, running on a single seed node.** There is no price, no
-market, no listing and no exchange, and the chain is not scheduled for a reset. Nothing here is
+market, no listing and no exchange. Nothing here is
 an offer, a security or a promise of profit, and a balance is not an investment.
 
 - Block 0 pays 950,000 TEC to a single founder address. That is 5% of the cap, it becomes
@@ -119,7 +119,7 @@ tecnocoind --data-dir /var/lib/tecnocoin \
 ```
 
 Only the p2p port should be public; the RPC port stays on the loopback interface.
-`docs/testnet/seed-node-setup.sh` installs this as a systemd service on Ubuntu 24.04 (it also
+`docs/seed/seed-node-setup.sh` installs this as a systemd service on Ubuntu 24.04 (it also
 sets the ZMQ port and log level) and opens TCP 22580 in the local firewall.
 
 To check you are on the right chain, ask the node for block 0 and compare the hash with the one
@@ -181,10 +181,10 @@ there before packaging.
 
 ## The Windows package
 
-The current Windows package is release v15:
+The current Windows package is release v16:
 
-- Release page: [github.com/TecnoCoin/tecnocoin/releases/tag/v15](https://github.com/TecnoCoin/tecnocoin/releases/tag/v15)
-- Download: [TecnoCoin-v15-windows.zip](https://github.com/TecnoCoin/tecnocoin/releases/download/v15/TecnoCoin-v15-windows.zip)
+- Release page: [github.com/TecnoCoin/tecnocoin/releases/tag/v16](https://github.com/TecnoCoin/tecnocoin/releases/tag/v16)
+- Download: [TecnoCoin-v16-windows.zip](https://github.com/TecnoCoin/tecnocoin/releases/download/v16/TecnoCoin-v16-windows.zip)
 
 The package is also produced by the two CI workflows and can be built by hand with the steps
 above:

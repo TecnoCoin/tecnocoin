@@ -2,8 +2,7 @@
 
 ## A new, early network
 
-- TecnoCoin is a new, early network, running on a single seed node. The chain is not
-  scheduled for a reset.
+- TecnoCoin is a new, early network, running on a single seed node.
 - Premine, stated plainly: the genesis block pays 950,000 TEC to one founder address. That is
   5% of the 19,000,000 TEC cap, it is spendable after block 60, and it is the only premine.
   The remaining 18,050,000 TEC is mined, 100% of every block reward going to the miner, with

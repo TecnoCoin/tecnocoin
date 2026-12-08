@@ -1,8 +1,7 @@
 # TecnoCoin on Windows
 
 This package runs a node and a miner on a normal Windows PC. It joins the TecnoCoin network,
-which runs on a single seed node. There is no price, no market and no listing, and the chain is
-not scheduled for a reset.
+which runs on a single seed node. There is no price, no market and no listing.
 
 ## What you need
 
@@ -10,12 +9,12 @@ not scheduled for a reset.
 - About 4 GB of free disk, and at least 2 GB of free RAM if you mine.
 - `tecnocoind.exe`, `tecnocoin-wallet-cli.exe` and these `.bat` files in one folder.
 
-The Windows app package is published as release v15:
-https://github.com/TecnoCoin/tecnocoin/releases/tag/v15 — it carries `TecnoCoin.exe` with the
+The Windows app package is published as release v16:
+https://github.com/TecnoCoin/tecnocoin/releases/tag/v16 — it carries `TecnoCoin.exe` with the
 node and the wallet service in `bin\`. This page describes the command-line layout instead: the
 node, `tecnocoin-wallet-cli.exe` and the three `.bat` files, which the `windows` CI workflow
 builds and does not publish as a download. To produce that layout, build it on Windows with
-MSYS2 (`docs/testnet/WINDOWS_BUILD.md`), or run the Linux binaries inside WSL with the same
+MSYS2, or run the Linux binaries inside WSL with the same
 arguments.
 
 ## Quick start (3 steps)
