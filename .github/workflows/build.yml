@@ -25,7 +25,7 @@ jobs:
       - name: configure
         run: |
           export CCACHE_DIR=~/.ccache
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DARCH=x86-64-v2 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
       - name: genesis tool (build, run, checks)
         run: |
           export CCACHE_DIR=~/.ccache
