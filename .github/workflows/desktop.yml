@@ -72,10 +72,10 @@ jobs:
           Expand-Archive TecnoCoin-win64.zip -DestinationPath smoke -Force
           $env:PATH = "$env:SystemRoot\system32;$env:SystemRoot"
           $data = Join-Path (Get-Location) 'smoke-data'
-          $p = Start-Process -FilePath .\smoke\TecnoCoin.exe -ArgumentList '-no-browser','-listen','127.0.0.1:8899','-data',$data,'-peer','127.0.0.1:22999' -PassThru
+          $p = Start-Process -FilePath .\smoke\TecnoCoin.exe -ArgumentList '-no-browser','-listen','127.0.0.1:8899','-data',$data,'-peer','127.0.0.1:22999' -RedirectStandardOutput app.out.txt -RedirectStandardError app.err.txt -PassThru
           $base = 'http://127.0.0.1:8899'
           $ok = $false
-          function Dump { foreach ($f in Get-ChildItem -Recurse $data -Include *.log -ErrorAction SilentlyContinue) { "---- $($f.FullName)"; Get-Content $f.FullName -Tail 25 } }
+          function Dump { foreach ($f in 'app.out.txt','app.err.txt') { "---- $f"; if (Test-Path $f) { Get-Content $f -Tail 40 } }; "---- app process exited: $($p.HasExited)"; try { "---- page head"; (Invoke-WebRequest -UseBasicParsing "$base/" -TimeoutSec 10).Content.Substring(0,300) } catch { "page fetch error: $_" }; foreach ($f in Get-ChildItem -Recurse $data -Include *.log -ErrorAction SilentlyContinue) { "---- $($f.FullName)"; Get-Content $f.FullName -Tail 25 } }
           try {
             for ($i=0; $i -lt 30; $i++) { try { $page = (Invoke-WebRequest -UseBasicParsing "$base/").Content; break } catch { Start-Sleep 2 } }
             $tok = [regex]::Match($page, '[0-9a-f]{32}').Value
