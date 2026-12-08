@@ -45,7 +45,7 @@ jobs:
           done
           echo "--- run.log (filtered) ---"
           grep -avE '^[A-Za-z]{3} [A-Za-z]{3}' run.log | head -40
-          sleep 100
+          sleep 180
           echo "--- daemon log: randomx lines ---"
           ls -la data/ || true
           grep -aE 'RandomX|light mode|Miner thread|dataset' data/miner-node.log data/tecnocoin.log 2>/dev/null | tail -10 || true
@@ -54,7 +54,10 @@ jobs:
           curl -s -m 5 -X POST http://127.0.0.1:22581/mining_status -d '{}' | head -c 400; echo
           echo "--- node alive ---"
           pgrep -x tecnocoind >/dev/null && echo "node alive: yes" || echo "node alive: no"
-          if grep -qa 'RandomX dataset initialized' data/miner-node.log data/tecnocoin.log 2>/dev/null; then echo "DATASET PATH: full (dataset initialized)"; else echo "DATASET PATH: light or unknown (no dataset-init line found)"; fi
+          echo "--- node resident memory ---"
+          RSS=$(ps -o rss= -C tecnocoind | awk '{s+=$1} END {print s+0}')
+          echo "tecnocoind RSS kB: $RSS"
+          if [ "$RSS" -gt 1500000 ]; then echo "DATASET PATH: full (resident memory above 1.5 GB)"; else echo "DATASET PATH: light (resident memory below 1.5 GB)"; fi
 
   proof-c-light-mode-block:
     name: proof C - a block mined in light mode is accepted
