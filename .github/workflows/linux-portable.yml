@@ -54,8 +54,12 @@ jobs:
             exit 1
           fi
 
-          echo "run id: $rid"
+          # Remember which commit the binaries actually come from: the package is named after it.
+          bsha=$(gh api "repos/$REPO/actions/runs/$rid" --jq '.head_sha')
+          echo "build commit: $bsha"
           echo "rid=$rid" >> "$GITHUB_OUTPUT"
+          echo "bsha=$bsha" >> "$GITHUB_OUTPUT"
+          echo "BUILD_SHA=$bsha" >> "$GITHUB_ENV"
 
       - uses: actions/download-artifact@v5
         with:
@@ -167,12 +171,16 @@ jobs:
           PKG=pkg/tecnocoin-linux-x86_64
 
           # Name it the same way the Windows package is named: TecnoCoin-<tag>-linux-x86_64.
+          # The name follows the commit the binaries were built from, not this workflow's commit.
+          # When that is exactly the commit the tag points at, the name matches the Windows one.
           BASE=$(git describe --tags --abbrev=0 2>/dev/null || echo dev)
-          if [ "$(git describe --tags --always 2>/dev/null || echo dev)" = "$BASE" ]; then
+          TAG_SHA=$(git rev-list -n1 "$BASE" 2>/dev/null || echo none)
+          if [ "${BUILD_SHA:-none}" = "$TAG_SHA" ]; then
             NAME="TecnoCoin-${BASE}-linux-x86_64"
           else
-            NAME="TecnoCoin-${BASE}-linux-x86_64-$(git rev-parse --short HEAD)"
+            NAME="TecnoCoin-${BASE}-linux-x86_64-$(printf '%s' "${BUILD_SHA:-unknown}" | cut -c1-7)"
           fi
+          echo "package name: $NAME (binaries from ${BUILD_SHA:-unknown}, tag $BASE is $TAG_SHA)"
           echo "NAME=$NAME" >> "$GITHUB_ENV"
 
           cat > "$PKG/1-run-node.sh" <<'RUNSH'
