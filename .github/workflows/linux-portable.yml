@@ -99,15 +99,37 @@ jobs:
           for b in tecnocoind tecnocoin-wallet-cli tecnocoin-wallet-rpc; do
             cp "${{ steps.locate.outputs.bin }}/$b" "$PKG/$b"
             chmod +x "$PKG/$b"
-            patchelf --set-rpath '$ORIGIN/lib' "$PKG/$b"
           done
           ldd "$PKG/tecnocoind" | tee ldd_before.txt
 
-          # The glibc core stays the host's; every other library travels in lib/. Resolve the
-          # dependency closure against a clean ubuntu:24.04 container and copy whatever it reports
-          # as missing from this host, repeating until the container is satisfied. A plain ldd pass
-          # on this host is not enough: it silently skips lines that read "=> not found", which is
-          # how libicui18n.so.70 was left out of the first attempt.
+          # 1) Take every library this host resolves for the three binaries. Do this before any
+          #    rpath change, so the paths are still the host's real paths.
+          for b in tecnocoind tecnocoin-wallet-cli tecnocoin-wallet-rpc; do
+            ldd "$PKG/$b" | awk '/=> \//{print $3}' | while read -r l; do
+              n=$(basename "$l")
+              case "$n" in libc.so*|libm.so*|libpthread.so*|libdl.so*|librt.so*|libresolv.so*|ld-linux*) continue;; esac
+              [ -e "$PKG/lib/$n" ] || cp -L "$l" "$PKG/lib/$n"
+            done
+          done
+
+          # 2) Point the binaries at lib/ with DT_RPATH (--force-rpath, not RUNPATH). RUNPATH only
+          #    covers a binary's own direct dependencies, so bundled libraries would not find each
+          #    other; RPATH is inherited down the chain. Every bundled library also gets $ORIGIN so
+          #    it finds its siblings no matter who loads it.
+          patch_rpath() {
+            patchelf --force-rpath --set-rpath "$2" "$1"
+          }
+          for b in tecnocoind tecnocoin-wallet-cli tecnocoin-wallet-rpc; do
+            patch_rpath "$PKG/$b" '$ORIGIN/lib'
+          done
+          for l in "$PKG"/lib/*; do
+            patch_rpath "$l" '$ORIGIN'
+          done
+
+          # 3) Resolve the closure against a clean ubuntu:24.04 container: whatever it reports as
+          #    missing, copy from this host, then look again. A plain ldd pass on this host is not
+          #    enough: it skips the lines that read "=> not found".
+          settled=no
           for round in 1 2 3 4 5 6; do
             missing=$(docker run --rm -v "$PWD/$PKG:/t:ro" ubuntu:24.04 sh -c '
               for b in /t/tecnocoind /t/tecnocoin-wallet-cli /t/tecnocoin-wallet-rpc; do
@@ -115,6 +137,7 @@ jobs:
               done' | awk '/not found/ {print $1}' | sort -u)
             if [ -z "$missing" ]; then
               echo "dependency closure satisfied (round $round)"
+              settled=yes
               break
             fi
             echo "round $round, still missing in a clean container:"
@@ -125,18 +148,15 @@ jobs:
                 echo "::error::$n is needed by the binaries but is not installed on this runner, so it cannot be bundled."
                 exit 1
               fi
-              cp -L "$src" "$PKG/lib/$n"
+              [ -e "$PKG/lib/$n" ] || cp -L "$src" "$PKG/lib/$n"
+              patch_rpath "$PKG/lib/$n" '$ORIGIN'
             done
           done
+          if [ "$settled" != yes ]; then
+            echo "::error::the bundled libraries still do not satisfy a clean ubuntu:24.04 container after 6 rounds"
+            exit 1
+          fi
 
-          # Belt and braces: also take every library this host resolves for the three binaries.
-          for b in tecnocoind tecnocoin-wallet-cli tecnocoin-wallet-rpc; do
-            ldd "$PKG/$b" | awk '/=> \//{print $3}' | while read -r l; do
-              n=$(basename "$l")
-              case "$n" in libc.so*|libm.so*|libpthread.so*|libdl.so*|librt.so*|libresolv.so*|ld-linux*) continue;; esac
-              cp -L "$l" "$PKG/lib/$n"
-            done
-          done
           ls -l "$PKG" "$PKG/lib" | tee bundled-libs.txt
           objdump -T "$PKG/tecnocoind" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1 | tee glibc_max.txt
           objdump -T "$PKG/tecnocoind" | grep -o 'GLIBCXX_[0-9.]*' | sort -uV | tail -1 | tee glibcxx_max.txt
