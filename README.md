@@ -5,9 +5,10 @@ Monero codebase. It keeps Monero's privacy design (RingCT transactions and steal
 and its RandomX proof of work, and replaces the money: a fixed cap of 19,000,000 TEC, a 5%
 premine, and a 30 second block target.
 
-**TecnoCoin is a new, early network, running on a single seed node.** There is no price, no
-market, no listing and no exchange. Nothing here is
-an offer, a security or a promise of profit, and a balance is not an investment.
+**TecnoCoin is a new, early network, running on a single seed node.** There is no listing and
+no exchange, and the project sets no price: it runs a peer-to-peer board where people post their
+own orders, and the only figure it publishes is an opening reference nobody has traded at.
+Nothing here is an offer, a security or a promise of profit, and a balance is not an investment.
 
 - Block 0 pays 950,000 TEC to a single founder address. That is 5% of the cap, it becomes
   spendable after block 60, and it is the only premine. Every mined block pays 100% to the
@@ -36,7 +37,7 @@ an offer, a security or a promise of profit, and a balance is not an investment.
 | Decimals | 11 (1 TEC = 100,000,000,000 atomic units) |
 | Supply cap | 19,000,000 TEC |
 | Premine | 950,000 TEC in block 0, 5% of the cap, spendable after 60 blocks |
-| Block reward | all of it to the miner, no founder cut |
+| Block reward | all of it to the miner, no founder cut; the only founder allocation is the 950,000 TEC premine in block 0 |
 | Tail emission | none |
 | Mined coin unlock | 60 blocks, about 30 minutes |
 | P2P / RPC / ZMQ ports | 22580 / 22581 / 22582 |
