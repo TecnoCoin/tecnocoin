@@ -314,7 +314,7 @@ jobs:
           chmod +x "$PKG/1-run-node.sh" "$PKG/2-mine.sh" "$PKG/3-wallet.sh"
 
           GLIBC_MAX=$(cat glibc_max.txt)
-          cat > "$PKG/README-LINUX.md" <<READMEEOF
+          cat > "$PKG/README-LINUX.md" <<'READMEEOF'
           # TecnoCoin on Linux (v17)
 
           This package runs a node and a miner on a normal 64-bit Linux PC. It is the same set of
@@ -331,10 +331,11 @@ jobs:
             same rewards. It does not stop.
           - `curl` for the miner script. Every normal distribution has it.
 
-          ## Quick start (2 steps)
+          ## Quick start (3 steps)
 
           1. Unpack the whole archive: `tar -xzf TecnoCoin-v17-linux-x86_64.tar.gz`
-          2. Run `./2-mine.sh` and leave the window open.
+          2. Go into the folder it made: `cd TecnoCoin-v17-linux-x86_64-*`
+          3. Run `./2-mine.sh` and leave the window open.
 
           That is the whole path from unpacking to mining. The script makes a wallet in this folder
           if there is none (it asks for a password once, then prints the 25 words that are the only
