@@ -89,7 +89,7 @@ jobs:
       - name: install runtime libs (same as the build host) and patchelf
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq patchelf libboost-chrono1.74.0 libboost-filesystem1.74.0 libboost-program-options1.74.0 libboost-regex1.74.0 libboost-thread1.74.0 libboost-serialization1.74.0 libzmq5 libsodium23 libreadline8 libhidapi-libusb0 libunbound8 libssl3
+          sudo apt-get install -y -qq patchelf libboost-chrono1.74.0 libboost-filesystem1.74.0 libboost-program-options1.74.0 libboost-regex1.74.0 libboost-thread1.74.0 libboost-serialization1.74.0 libicu70 libzmq5 libsodium23 libreadline8 libhidapi-libusb0 libunbound8 libssl3
 
       - name: bundle binaries + non-glibc shared libs
         run: |
@@ -99,10 +99,37 @@ jobs:
           for b in tecnocoind tecnocoin-wallet-cli tecnocoin-wallet-rpc; do
             cp "${{ steps.locate.outputs.bin }}/$b" "$PKG/$b"
             chmod +x "$PKG/$b"
+            patchelf --set-rpath '$ORIGIN/lib' "$PKG/$b"
           done
           ldd "$PKG/tecnocoind" | tee ldd_before.txt
-          # Copy every resolved library except the glibc core pieces. The target host's glibc must be
-          # newer than this build host's (Ubuntu 22.04 = glibc 2.35), everything else travels with us.
+
+          # The glibc core stays the host's; every other library travels in lib/. Resolve the
+          # dependency closure against a clean ubuntu:24.04 container and copy whatever it reports
+          # as missing from this host, repeating until the container is satisfied. A plain ldd pass
+          # on this host is not enough: it silently skips lines that read "=> not found", which is
+          # how libicui18n.so.70 was left out of the first attempt.
+          for round in 1 2 3 4 5 6; do
+            missing=$(docker run --rm -v "$PWD/$PKG:/t:ro" ubuntu:24.04 sh -c '
+              for b in /t/tecnocoind /t/tecnocoin-wallet-cli /t/tecnocoin-wallet-rpc; do
+                ldd "$b" 2>&1 || true
+              done' | awk '/not found/ {print $1}' | sort -u)
+            if [ -z "$missing" ]; then
+              echo "dependency closure satisfied (round $round)"
+              break
+            fi
+            echo "round $round, still missing in a clean container:"
+            echo "$missing"
+            for n in $missing; do
+              src=$(ldconfig -p | awk -v n="$n" '$1 == n {print $NF; exit}')
+              if [ -z "$src" ]; then
+                echo "::error::$n is needed by the binaries but is not installed on this runner, so it cannot be bundled."
+                exit 1
+              fi
+              cp -L "$src" "$PKG/lib/$n"
+            done
+          done
+
+          # Belt and braces: also take every library this host resolves for the three binaries.
           for b in tecnocoind tecnocoin-wallet-cli tecnocoin-wallet-rpc; do
             ldd "$PKG/$b" | awk '/=> \//{print $3}' | while read -r l; do
               n=$(basename "$l")
@@ -110,11 +137,7 @@ jobs:
               cp -L "$l" "$PKG/lib/$n"
             done
           done
-          # No launcher scripts needed: point each binary at the bundled libs.
-          for b in tecnocoind tecnocoin-wallet-cli tecnocoin-wallet-rpc; do
-            patchelf --set-rpath '$ORIGIN/lib' "$PKG/$b"
-          done
-          ls -l "$PKG" "$PKG/lib"
+          ls -l "$PKG" "$PKG/lib" | tee bundled-libs.txt
           objdump -T "$PKG/tecnocoind" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1 | tee glibc_max.txt
           objdump -T "$PKG/tecnocoind" | grep -o 'GLIBCXX_[0-9.]*' | sort -uV | tail -1 | tee glibcxx_max.txt
 
@@ -262,7 +285,8 @@ jobs:
 
           ## Check the download
 
-          \`sha256sum -c SHA256SUMS-linux.txt\` in the unpacked folder should print OK for every line.
+          \`SHA256SUMS-linux.txt\` sits next to the archive. In the folder where you downloaded both
+          files, run \`sha256sum -c SHA256SUMS-linux.txt\`. It prints OK for the archive.
 
           ## If something goes wrong
 
@@ -303,7 +327,7 @@ jobs:
           : "${NAME:?NAME was not set by the packaging step}"
           mv pkg/tecnocoin-linux-x86_64 "pkg/$NAME"
           tar -C pkg -czf "$NAME.tar.gz" "$NAME"
-          sha256sum "$NAME.tar.gz" "pkg/$NAME/tecnocoind" | tee SHA256SUMS-linux.txt
+          sha256sum "$NAME.tar.gz" | tee SHA256SUMS-linux.txt
           ls -l "$NAME.tar.gz"
 
       - uses: actions/upload-artifact@v4
@@ -313,6 +337,7 @@ jobs:
             *.tar.gz
             SHA256SUMS-linux.txt
             ldd_before.txt
+            bundled-libs.txt
             smoke.txt
             glibc_max.txt
             glibcxx_max.txt
@@ -325,4 +350,5 @@ jobs:
             in-listing.txt
             smoke.txt
             ldd_before.txt
+            bundled-libs.txt
           if-no-files-found: warn
