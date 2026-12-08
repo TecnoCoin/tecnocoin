@@ -1,0 +1,76 @@
+name: release-attach
+
+# Attaches an already-built Linux package to a release that already exists.
+# Run it by hand from the Actions tab: it never creates a release, never creates a tag,
+# and refuses to overwrite an asset that is already there.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'existing release tag to attach to'
+        required: true
+        default: 'v16'
+      portable_run_id:
+        description: 'linux-portable run id whose tecnocoin-linux-portable artifact to attach'
+        required: true
+      expected_sha256:
+        description: 'sha256 of the archive, checked before uploading (empty = skip the check)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  attach:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: download the portable artifact from that run
+        uses: actions/download-artifact@v5
+        with:
+          name: tecnocoin-linux-portable
+          run-id: ${{ inputs.portable_run_id }}
+          github-token: ${{ github.token }}
+          path: pkg
+
+      - name: unpack, check the checksum, and refuse a surprise
+        run: |
+          set -euo pipefail
+          cd pkg
+          ls -l
+          ARCHIVE=$(ls TecnoCoin-*-linux-x86_64.tar.gz)
+          echo "archive: $ARCHIVE"
+          sha256sum -c SHA256SUMS-linux.txt
+          WANT="${{ inputs.expected_sha256 }}"
+          if [ -n "$WANT" ]; then
+            GOT=$(sha256sum "$ARCHIVE" | awk '{print $1}')
+            if [ "$GOT" != "$WANT" ]; then
+              echo "::error::sha256 mismatch: expected $WANT, got $GOT"
+              exit 1
+            fi
+            echo "sha256 matches the expected value: $GOT"
+          fi
+          echo "ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
+
+      - name: attach both files to the existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --json assets --jq '.assets[].name' | tee before.txt
+          if grep -qx "$ARCHIVE" before.txt; then
+            echo "::error::$ARCHIVE is already attached to $TAG; nothing was overwritten"
+            exit 1
+          fi
+          if grep -qx "SHA256SUMS-linux.txt" before.txt; then
+            echo "::error::SHA256SUMS-linux.txt is already attached to $TAG; nothing was overwritten"
+            exit 1
+          fi
+          gh release upload "$TAG" "pkg/$ARCHIVE" "pkg/SHA256SUMS-linux.txt"
+          echo "--- assets on $TAG after the upload ---"
+          gh release view "$TAG" --json assets --jq '.assets[].name'
