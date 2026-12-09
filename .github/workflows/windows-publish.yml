@@ -1,0 +1,103 @@
+name: windows-publish
+
+# Replaces the Windows package on an existing release with one built by a specific
+# desktop run, after checking the bytes. Manual only. It never creates a release,
+# never creates a tag, never touches the Linux assets, and refuses to upload unless
+# the sha256 matches the value passed in and the node binaries inside the package are
+# the portable ones (no AVX-512 code, light-mode fallback present).
+#
+# Order of work: run desktop.yml with an explicit run_id, download its artifact,
+# check it locally, then dispatch this with that run's id and the sha256 you checked.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'existing release tag to update'
+        required: true
+        default: 'v17'
+      desktop_run_id:
+        description: 'desktop run id whose tecnocoin-desktop-win64 artifact to publish'
+        required: true
+      expected_sha256:
+        description: 'sha256 of TecnoCoin-win64.zip inside that artifact, checked before uploading'
+        required: true
+      asset_name:
+        description: 'name to give the package on the release'
+        required: true
+        default: 'TecnoCoin-v17-windows.zip'
+      note:
+        description: 'dated line appended to the release notes'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: download the package built by that desktop run
+        uses: actions/download-artifact@v4
+        with:
+          name: tecnocoin-desktop-win64
+          run-id: ${{ inputs.desktop_run_id }}
+          github-token: ${{ github.token }}
+          path: pkg
+
+      - name: check the package before touching the release
+        run: |
+          set -euo pipefail
+          cd pkg
+          ls -la
+          ZIP=$(ls TecnoCoin-win64.zip)
+          GOT=$(sha256sum "$ZIP" | awk '{print $1}')
+          WANT="${{ inputs.expected_sha256 }}"
+          echo "sha256 of $ZIP: $GOT"
+          if [ "$GOT" != "$WANT" ]; then
+            echo "::error::sha256 mismatch: expected $WANT, got $GOT. Nothing was uploaded."
+            exit 1
+          fi
+          rm -rf x && mkdir x && unzip -q "$ZIP" -d x
+          ls -l x x/bin
+          for exe in x/bin/tecnocoind.exe x/bin/tecnocoin-wallet-rpc.exe; do
+            zmm=$(objdump -d --no-show-raw-insn "$exe" | grep -c '%zmm' || true)
+            echo "$exe: size $(stat -c%s "$exe"), sha256 $(sha256sum "$exe" | awk '{print $1}'), %zmm operands $zmm"
+            if [ "$zmm" -ne 0 ]; then
+              echo "::error::$exe contains AVX-512 instructions; refusing to publish it. Nothing was uploaded."
+              exit 1
+            fi
+            for s in "Only %u MB of free memory: mining in light mode instead of building the 2 GB dataset" "No RandomX dataset on this machine: mining in light mode"; do
+              if ! grep -a -q -F "$s" "$exe"; then
+                echo "::error::$exe is missing a light-mode log string; refusing to publish it. Nothing was uploaded."
+                exit 1
+              fi
+            done
+          done
+          echo "package checked: portable node and wallet binaries, light-mode fallback present"
+
+      - name: replace the Windows package on the release and update the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          ASSET: ${{ inputs.asset_name }}
+          NOTE: ${{ inputs.note }}
+        run: |
+          set -euo pipefail
+          cd pkg
+          mv TecnoCoin-win64.zip "$ASSET"
+          sha256sum "$ASSET" | awk '{print $1"  "$2}' > SHA256SUMS-windows.txt
+          echo "--- new checksum file ---"
+          cat SHA256SUMS-windows.txt
+          echo "--- assets on $TAG before ---"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name)\t\(.size)"'
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "$ASSET" SHA256SUMS-windows.txt
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > body.md
+          { echo; echo "$NOTE"; } >> body.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file body.md
+          echo "--- assets on $TAG after ---"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name)\t\(.size)"'
