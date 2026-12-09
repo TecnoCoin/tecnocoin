@@ -27,8 +27,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # A workflow_run gives us the id of the run that just finished; a manual run must
+          # pass run_id. There is deliberately no fallback to "the latest successful windows
+          # run on main": that fallback is how the v17 package picked up a stale node binary
+          # built before the light-mode fix while the app itself was rebuilt.
           if [ -z "$WIN_RUN_ID" ]; then
-            WIN_RUN_ID=$(gh api "repos/${{ github.repository }}/actions/workflows/windows.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')
+            echo "::error::no windows run id. Dispatch this workflow with run_id = the windows run whose tecnocoin-windows-binaries artifact to package. Refusing to guess."
+            exit 1
           fi
           echo "windows run id: $WIN_RUN_ID"
           echo "WIN_RUN_ID=$WIN_RUN_ID" >> "$GITHUB_ENV"
@@ -53,6 +58,20 @@ jobs:
           run-id: ${{ env.WIN_RUN_ID }}
           github-token: ${{ github.token }}
           path: desktop/bin
+      - name: refuse a node binary that is not the portable one from that run
+        working-directory: desktop
+        shell: bash
+        run: |
+          set -euo pipefail
+          for exe in bin/tecnocoind.exe bin/tecnocoin-wallet-rpc.exe; do
+            for s in "Only %u MB of free memory: mining in light mode instead of building the 2 GB dataset" "No RandomX dataset on this machine: mining in light mode"; do
+              if ! grep -a -q -F "$s" "$exe"; then
+                echo "::error::$exe is missing a light-mode log string: it is not built from the current source"
+                exit 1
+              fi
+            done
+            echo "$exe: both light-mode strings present, $(stat -c%s "$exe") bytes, sha256 $(sha256sum "$exe" | awk '{print $1}')"
+          done
       - name: Package
         working-directory: desktop
         shell: pwsh
