@@ -1,130 +1,292 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title>TecnoCoin (TEC)</title>
-<style>
-:root{--bg:#f6f7f9;--fg:#1c2127;--mut:#59636e;--line:#d5dae0;--warn:#fff4d6;--warnl:#e0b84a;--card:#fff;--acc:#1f5f8b}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,"Segoe UI",Tahoma,Arial,sans-serif}
-.wrap{max-width:860px;margin:0 auto;padding:0 18px 48px}
-.notice{background:var(--warn);border-bottom:2px solid var(--warnl)}
-.notice .wrap{padding-top:18px;padding-bottom:18px}
-.notice h2{margin:0 0 8px;font-size:1.15rem}
-.notice ul{margin:0;padding-inline-start:1.2em}
-.notice li{margin:4px 0}
-header .wrap{padding-top:28px}
-h1{margin:0 0 4px;font-size:1.9rem}
-.sub{min-height:0;color:var(--mut);margin:0 0 18px}
-.lang{display:flex;gap:8px;margin:14px 0 0}
-.lang button{border:1px solid var(--line);background:var(--card);padding:6px 14px;border-radius:6px;font:inherit;cursor:pointer}
-.lang button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
-section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin:18px 0}
-h3{margin:0 0 10px;font-size:1.15rem}
-table{width:100%;border-collapse:collapse}
-td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
-.ph{display:inline-block;border:1px dashed var(--mut);color:var(--mut);padding:2px 10px;border-radius:5px;font-family:ui-monospace,Consolas,monospace;font-size:.9rem}
-code,pre{unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;font-size:.92rem}
-pre{background:#eef1f4;padding:10px 12px;border-radius:6px;overflow:auto;direction:ltr;text-align:left;margin:8px 0}
-ol{padding-inline-start:1.4em}li{margin:6px 0}
-footer{color:var(--mut);font-size:.9rem}
-[data-l=ar]{display:none}
-body.ar [data-l=en]{display:none}
-body.ar [data-l=ar]{display:revert}
-body.ar ol[data-l=ar],body.ar div[data-l=ar],body.ar p[data-l=ar],body.ar td[data-l=ar]{display:revert}
-body.ar{direction:rtl}
-</style>
+<title>TecnoCoin (TEC) — CPU-mined proof of work</title>
+<meta name="description" content="TecnoCoin (TEC) is a small, live RandomX proof-of-work chain that anyone can mine from a home computer. No presale, no promises: check the chain yourself.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0e12'/%3E%3Cpath d='M9 10h14M16 10v13' stroke='%237ee0b0' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css?v=20260814">
 </head>
 <body>
-<div class="notice"><div class="wrap">
-<div data-l="en">
-<h2>New, early network</h2>
-<ul>
-<li>TecnoCoin is a new, early network, running on a single seed node. Nothing here is an offer, a security or a promise of profit, and a balance is not an investment.</li>
-<li>Premine, stated plainly: the genesis block pays 950,000 TEC to one founder address. That is 5% of the 19,000,000 TEC cap, it is spendable after block 60, and it is the only premine. The remaining 18,050,000 TEC is mined, 100% of every block reward going to the miner, with no founder cut and no tail emission.</li>
-<li>There is no price, no market, no listing and no promise of value. Nothing here is an offer, a security, or a promise of profit.</li>
-<li>The software is provided as is, without warranty, under the BSD 3-clause licence.</li>
-</ul>
-</div>
-<div data-l="ar" dir="rtl">
-<h2>شبكة جديدة في أول مراحلها</h2>
-<ul>
-<li>تكنوكوين شبكة جديدة وفي أول مراحلها، وشغالة على سيد واحد (seed node). مفيش خطة لإعادة تشغيل السلسلة من الأول. لا شيء هنا عرض أو ورقة مالية أو وعد بربح، والرصيد مش استثمار.</li>
-<li>الـ premine بوضوح: بلوك الجينيسيس يدفع 950,000 TEC لعنوان مؤسس واحد. ده 5% من الحد الأقصى 19,000,000 TEC، وقابل للصرف بعد البلوك 60، وهو الـ premine الوحيد. الـ 18,050,000 TEC الباقية تُعدَّن، وكل مكافأة بلوك (100%) تذهب للمُعدِّن، بدون حصة للمؤسس وبدون إصدار دائم بعد النهاية.</li>
-<li>لا يوجد سعر ولا سوق ولا إدراج ولا وعد بأي قيمة. لا شيء هنا عرض أو ورقة مالية أو وعد بربح.</li>
-<li>البرنامج مقدَّم كما هو بدون أي ضمان، تحت رخصة BSD 3-clause.</li>
-<li>الغرض من الشبكة: اختبار السلسلة والمحافظ وكود الـ p2p علناً مع ناس يريدون المساعدة في إيجاد الأخطاء. الأخطاء متوقعة. بلّغ عنها، ولا تعتمد على الشبكة.</li>
-</ul>
-</div>
-</div></div>
+<a class="skip" href="#main">Skip to content</a>
 
-<header><div class="wrap">
-<h1>TecnoCoin (TEC)</h1>
-<p class="sub"><span data-l="en">Windows node, miner and wallet. Based on Monero v0.18.5.1 (RandomX unmodified).</span><span data-l="ar" dir="rtl">نود ومُعدِّن ومحفظة للويندوز. مبني على Monero v0.18.5.1 (RandomX بدون تعديل).</span></p>
-<div class="lang"><button id="b-en" aria-pressed="true">English</button><button id="b-ar" aria-pressed="false">العربية</button></div>
-</div></header>
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">T</span>
+      <span class="brand-name">TecnoCoin</span>
+      <span class="ticker">TEC</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#network">Network</a>
+      <a href="#mine">Mine</a>
+  <a href="#pool">Pool</a>
+      <a href="#verify">Verify</a>
+      <a href="#bounty">Bounty</a>
+      <a href="/explorer">Explorer</a>
+      <a href="/market/">Market</a>
+      <a href="https://bitcointalk.org/index.php?topic=5602086.0" rel="noopener">Thread</a>
+      <a href="https://t.me/tecnocoin_official" rel="noopener">Telegram</a>
+    </nav>
+  </div>
+</header>
 
-<main class="wrap">
-<section>
-<h3><span data-l="en">Downloads</span><span data-l="ar">التحميل</span></h3>
-<p data-l="en">Links are not live yet. They will be filled in after the legal check.</p>
-<p data-l="ar" dir="rtl">الروابط لسه مش شغالة. هتتحط بعد المراجعة القانونية.</p>
-<table>
-<tr><th>File</th><th>Link</th><th>SHA-256</th></tr>
-<tr><td><code>tecnocoin-windows.zip</code> (tecnocoind.exe, tecnocoin-wallet-cli.exe, .bat files)</td><td><span class="ph">DOWNLOAD_LINK_PLACEHOLDER</span></td><td><span class="ph">SHA256_PLACEHOLDER</span></td></tr>
-<tr><td><code>Source code</code></td><td><span class="ph">SOURCE_LINK_PLACEHOLDER</span></td><td>-</td></tr>
-</table>
+<main id="main">
+
+  <section class="hero wrap" id="top">
+    <p class="eyebrow">RandomX · CPU only · 30 second target blocks</p>
+    <h1>TecnoCoin is a small proof-of-work chain you can mine from a home computer.</h1>
+    <p class="lede">TEC has been producing blocks continuously since launch. There was no presale. Everything below is something you can check yourself.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="https://github.com/TecnoCoin/tecnocoin/releases/download/v18/TecnoCoin-v18-windows.zip" rel="noopener">Download v18 for Windows (app)</a>
+    <a class="btn btn-primary" href="https://github.com/TecnoCoin/tecnocoin/releases/download/v17/TecnoCoin-v17-linux-x86_64.tar.gz" rel="noopener">Download for Linux (node)</a>
+      <a class="btn" href="/explorer">Open the block explorer</a>
+      <a class="btn" href="/market/">Open the market board</a>
+    </div>
+    <p class="micro">Genesis <code class="inline-hash">c6e1e0670b25337e9653e04f05dc107f333ec6a59895bc836d007e718ae5a63b</code></p>
+  </section>
+
+  <section class="live wrap" id="live" aria-label="Live network statistics" hidden>
+    <div class="live-grid">
+      <div class="stat">
+        <span class="stat-label">Block height</span>
+        <span class="stat-value" id="stat-height">—</span>
+      </div>
+      <div class="stat" id="cell-hashrate">
+        <span class="stat-label">Network hashrate</span>
+        <span class="stat-value" id="stat-hashrate">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Difficulty</span>
+        <span class="stat-value" id="stat-difficulty">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Target block time</span>
+        <span class="stat-value" id="stat-target">—</span>
+      </div>
+    </div>
+    <p class="live-note">Read live from the explorer on this host. The hashrate appears only when the node reports a measured window. When it does not, the cell stays empty rather than showing an estimate.</p>
+  </section>
+
+  <section class="section wrap" id="network">
+    <h2>Network</h2>
+    <div class="facts">
+      <div class="fact">
+        <h3>Proof of work</h3>
+        <p>RandomX, CPU only. No GPU and no ASIC.</p>
+      </div>
+      <div class="fact">
+        <h3>Block time</h3>
+        <p>30 seconds is the target. The real average has been slower than that recently.</p>
+      </div>
+      <div class="fact">
+        <h3>Supply</h3>
+        <p>Capped at 19,000,000 TEC, with no tail emission.</p>
+      </div>
+      <div class="fact">
+        <h3>Premine</h3>
+        <p>950,000 TEC, five percent of the cap, mined in the genesis block.</p>
+      </div>
+      <div class="fact">
+        <h3>Privacy</h3>
+        <p>RingCT transactions with a ring size of 16. Amounts and addresses are not visible on chain.</p>
+      </div>
+      <div class="fact">
+        <h3>Status</h3>
+        <p>Live. More than 8,700 blocks so far, mined by people outside the project as well as by it.</p>
+      </div>
+    </div>
+
+    <div class="hash-box">
+      <p class="hash-label">Genesis hash</p>
+      <code class="hash">c6e1e0670b25337e9653e04f05dc107f333ec6a59895bc836d007e718ae5a63b</code>
+      <p class="hash-note">Compare this with the genesis hash your own node reports before you rely on it.</p>
+    </div>
+  </section>
+
+  <section class="section wrap" id="mine">
+    <h2>How to mine</h2>
+    <p class="section-lede">Three routes. The Windows download is the desktop app: a window with the wallet, solo mining, a <strong>Mine in the pool</strong> button and an <strong>Update</strong> button, and it runs the node for you. The Linux download is the same node and wallet without that app, driven by shell scripts, so take it if you are on Linux or already run mining software.</p>
+    <p class="fine">v16 is still available on the releases page.</p>
+
+    <article class="route">
+      <header class="route-head">
+        <span class="route-tag">Route 1</span>
+        <h3>Windows app</h3>
+      </header>
+      <ol class="steps">
+        <li>
+          <span class="step-title">Download the package</span>
+          <p><a href="https://github.com/TecnoCoin/tecnocoin/releases/tag/v18" rel="noopener">TecnoCoin v18 for Windows</a> — <code>TecnoCoin-v18-windows.zip</code>, 27,910,116 bytes. This is the desktop app; the zip also carries <code>bin\xmrig.exe</code>, the miner its pool button runs.</p>
+        </li>
+        <li>
+          <span class="step-title">Check the sha256</span>
+          <p>The hash is in the <a href="#verify">verify section</a> below and in the release notes. Do this before you run anything.</p>
+        </li>
+        <li>
+          <span class="step-title">Unpack and run</span>
+          <p>Run <code>TecnoCoin.exe</code>. It starts a node and connects to the seed node at <code>51.21.44.144:22580</code>. There is no configuration file to edit.</p>
+        </li>
+        <li>
+          <span class="step-title">Confirm the chain, then mine</span>
+          <p>Check that your node reports the genesis hash above, then start mining. RandomX runs on the CPU, so a normal desktop is enough. <code>README-EN.md</code> inside the zip has the full steps.</p>
+        </li>
+      </ol>
+      <p class="fine" style="margin-top:16px">With less than about 3 GB of free memory the miner switches to a slower light mode instead of stopping. It keeps running on a small machine, but it finds blocks much less often than a machine with enough RAM.</p>
+    </article>
+
+    <article class="route">
+      <header class="route-head">
+        <span class="route-tag">Route 2</span>
+        <h3>Linux (node and command-line wallet)</h3>
+      </header>
+      <ol>
+        <li>
+          <span class="step-title">Download the package</span>
+          <p><a href="https://github.com/TecnoCoin/tecnocoin/releases/download/v17/TecnoCoin-v17-linux-x86_64.tar.gz" rel="noopener">TecnoCoin v17 for Linux</a> - <code>TecnoCoin-v17-linux-x86_64.tar.gz</code>, 38,839,601 bytes. It holds the node, the wallet and the command-line tools; it is not the desktop app from Route 1, and it has not changed in v18. Checksums are in <a href="https://github.com/TecnoCoin/tecnocoin/releases/download/v17/SHA256SUMS-linux.txt" rel="noopener">SHA256SUMS-linux.txt</a>.</p>
+        </li>
+        <li>
+          <span class="step-title">Check the sha256</span>
+          <p>It should be <code>dc2a45067f28622e36b3269307c199074fbc5a9a78037d883be0fc5af5375a6b</code>.</p>
+        </li>
+        <li>
+          <span class="step-title">Unpack and run</span>
+          <pre><code>tar -xzf TecnoCoin-v17-linux-x86_64.tar.gz
+cd TecnoCoin-v17-linux-x86_64-*
+./2-mine.sh</code></pre>
+          <p>The seed node is already set. Needs glibc 2.34 or newer (Ubuntu 22.04+, Debian 12+); everything else is bundled, so nothing to install or compile.</p>
+        </li>
+        <li>
+          <span class="step-title">To mine</span>
+          <p>The script creates the wallet and prints your address on first run, so there is nothing to set up first.</p>
+        </li>
+      </ol>
+      <p class="fine" style="margin-top:16px">With less than about 3 GB of free memory the miner switches to a slower light mode instead of stopping. It keeps running on a small machine, but it finds blocks much less often than a machine with enough RAM.</p>
+    </article>
+
+    <article class="route">
+      <header class="route-head">
+        <span class="route-tag">Route 3</span>
+        <h3>xmrig, unmodified</h3>
+      </header>
+      <p>The chain's proof of work is standard RandomX, so stock xmrig works. Set the algorithm to <code>rx/0</code> and point it at your pool or solo setup:</p>
+      <pre><code>xmrig --algo=rx/0 --url &lt;pool-or-node&gt; --user &lt;your-TEC-address&gt;</code></pre>
+      <p class="fine">The current endpoint and settings are in the release notes and the <a href="https://bitcointalk.org/index.php?topic=5602086.0" rel="noopener">announcement thread</a>. Nothing here replaces checking the chain yourself.</p>
+    </article>
+  </section>
+
+<section class="section wrap" id="pool">
+  <h2>Mine in a pool</h2>
+  <p class="section-lede">There is a public pool for TEC. You mine with your own address, and the chain pays you directly.</p>
+  <div class="hash-box">
+    <p class="hash-label">Stratum</p>
+    <code class="hash">tecnocoin.duckdns.org:3333</code>
+    <p class="hash-note">51.21.44.144:3333 also works.</p>
+  </div>
+  <div class="hash-box">
+    <p class="hash-label">Algorithm</p>
+    <code class="hash">RandomX (rx/0), CPU only</code>
+  </div>
+  <div class="hash-box">
+    <p class="hash-label">Dashboard</p>
+    <code class="hash"><a href="http://tecnocoin.duckdns.org:8080/">http://tecnocoin.duckdns.org:8080/</a></code>
+  </div>
+  <p>Start xmrig with your own address as the user:</p>
+  <pre><code>xmrig --algo=rx/0 --url tecnocoin.duckdns.org:3333 --user YOUR_TEC_ADDRESS.rig1 --pass x</code></pre>
+  <p>Replace YOUR_TEC_ADDRESS with your own address. The .rig1 worker name is optional. The pool takes no fee and never holds your coins.</p>
+  <p class="fine">The Windows app (Route 1) does this for you: open your wallet, press <strong>Mine in the pool</strong>, and it starts the miner with your own address.</p>
 </section>
+  <section class="section wrap" id="verify">
+    <h2>Verify the download</h2>
+    <p class="section-lede">The Windows zip is 27,910,116 bytes and the Linux tarball is 38,839,601 bytes. Their sha256 values are:</p>
+    <div class="hash-box">
+      <p class="hash-label">sha256 — TecnoCoin-v18-windows.zip</p>
+      <code class="hash">13d727e27ca590232fbfb7f5bae1da17b2198c059298e48f18f78b5acf7a8bb9</code>
+    </div>
+    <div class="hash-box">
+      <p class="hash-label">sha256 — TecnoCoin-v17-linux-x86_64.tar.gz</p>
+      <code class="hash">dc2a45067f28622e36b3269307c199074fbc5a9a78037d883be0fc5af5375a6b</code>
+    </div>
+    <p>On Windows, in PowerShell, in the folder you downloaded to:</p>
+    <pre><code>Get-FileHash .\TecnoCoin-v18-windows.zip -Algorithm SHA256</code></pre>
+    <p>On Linux, in the folder you downloaded to:</p>
+    <pre><code>sha256sum TecnoCoin-v17-linux-x86_64.tar.gz</code></pre>
+    <p>The value it prints should match the hash above, character for character.</p>
+  </section>
 
-<section>
-<h3><span data-l="en">How to run</span><span data-l="ar">طريقة التشغيل</span></h3>
-<ol data-l="en">
-<li>Unzip the whole package into one folder. Do not run the files from inside the zip.</li>
-<li>Windows may warn about an unknown publisher, because the files are not code-signed. Only run files you downloaded from the link on this page and whose SHA-256 matches.</li>
-<li>Open <code>1-run-node.bat</code> in Notepad and replace <code>SEED_IP_HERE:22580</code> with the seed address published by the project. Then double-click it and leave the window open.</li>
-<li>Create your own wallet with <code>3-wallet.bat</code>. Write the 25-word seed on paper and keep it offline. Never share it and never type it into a website or a chat.</li>
-<li>To mine, put your own address in <code>2-mine.bat</code>. It uses 1 thread. A weak PC mines slowly, which is normal.</li>
-</ol>
-<ol data-l="ar" dir="rtl">
-<li>فكّ الضغط عن الحزمة كلها في فولدر واحد. لا تشغّل الملفات من داخل الـ zip.</li>
-<li>ويندوز ممكن يحذّرك من ناشر غير معروف لأن الملفات مش موقّعة. شغّل بس الملفات اللي نزّلتها من الرابط في الصفحة دي، وتأكد إن الـ SHA-256 متطابق.</li>
-<li>افتح <code>1-run-node.bat</code> بالنوتباد وبدّل <code>SEED_IP_HERE:22580</code> بعنوان الـ seed اللي ينشره المشروع. بعدين اضغط عليه مرتين واترك النافذة مفتوحة.</li>
-<li>اعمل محفظتك بنفسك بـ <code>3-wallet.bat</code>. اكتب الـ 25 كلمة (seed) على ورق واحفظها بعيد عن النت. لا تشاركها ولا تكتبها في أي موقع أو شات.</li>
-<li>للتعدين، حط عنوانك أنت في <code>2-mine.bat</code>. بيستخدم thread واحد. الجهاز الضعيف بيعدّن ببطء، وده طبيعي.</li>
-</ol>
-</section>
+  <section class="section wrap" id="bounty">
+    <h2>Bounty: 3,000 TEC for accepting it at your business</h2>
+    <p class="section-lede">We want TEC to be usable, not just minable. If you sell something — a service, a product, a subscription — and you add TEC as a payment option, we will send you 3,000 TEC.</p>
+    <p>What counts: your business lists TEC as a payment method a customer can choose, and you can show us where it is listed — your site, your page, your channel.</p>
+    <p>What we ask: message us your TEC address and where you accept it. First 10 businesses.</p>
+    <p>What we do not do: we do not hold your funds, we do not process payments, and we do not guarantee that any customer will pay you in TEC.</p>
+    <p>To claim, message tecnocoin.dev@gmail.com</p>
+  </section>
+  <section class="section wrap" id="status">
+    <div class="note">
+      <h2>Where this stands</h2>
+      <p>TecnoCoin is an early experimental project. There is a peer-to-peer board where people post their own orders, and nothing on this page is a promise about price, value or the future. What exists is a working chain: it has been producing blocks continuously since launch, it has a fixed supply, and you can inspect all of it.</p>
+      <p>If something breaks, it gets written down and fixed rather than hidden. That is the whole offer for now.</p>
+    </div>
+  </section>
 
-<section>
-<h3><span data-l="en">Network facts</span><span data-l="ar">معلومات الشبكة</span></h3>
-<table>
-<tr><td>p2p port</td><td><code>22580</code></td></tr>
-<tr><td>RPC port (local only)</td><td><code>22581</code></td></tr>
-<tr><td>ZMQ port</td><td><code>22582</code></td></tr>
-<tr><td>Seed node</td><td><span class="ph">SEED_IP_PLACEHOLDER:22580</span></td></tr>
-<tr><td data-l="en">Max supply / premine</td><td data-l="en">19,000,000 TEC / 950,000 TEC to one founder address (5%)</td></tr>
-<tr><td data-l="ar" dir="rtl">الحد الأقصى / الـ premine</td><td data-l="ar" dir="rtl">19,000,000 TEC / ‏950,000 TEC لعنوان مؤسس واحد (5%)</td></tr>
-</table>
-</section>
-
-<section>
-<h3><span data-l="en">Report a bug</span><span data-l="ar">بلّغ عن خطأ</span></h3>
-<p data-l="en">Contact: <span class="ph">CONTACT_PLACEHOLDER</span></p>
-<p data-l="ar" dir="rtl">التواصل: <span class="ph">CONTACT_PLACEHOLDER</span></p>
-</section>
-
-<footer>
-<p data-l="en">Not Monero and not a Monero Project release. Upstream code is used under the BSD 3-clause licence; upstream copyright notices are kept in the source.</p>
-<p data-l="ar" dir="rtl">ليست Monero وليست إصداراً من مشروع Monero. كود Monero مستخدم تحت رخصة BSD 3-clause وإشعارات الحقوق محفوظة في الكود.</p>
-</footer>
 </main>
+
+<footer class="site-foot">
+  <div class="wrap foot-inner">
+    <div class="foot-links">
+      <a href="https://t.me/tecnocoin_official" rel="noopener">Telegram</a>
+      <a href="/explorer">Explorer</a>
+      <a href="/market/">Market</a>
+      <a href="https://bitcointalk.org/index.php?topic=5602086.0" rel="noopener">BitcoinTalk</a>
+      <a href="https://x.com/Tecnocoindev" rel="noopener">X</a>
+      <a href="https://github.com/TecnoCoin/tecnocoin" rel="noopener">GitHub</a>
+    </div>
+    <p class="foot-note">TecnoCoin (TEC). Static page, no tracking, no cookies, no analytics.</p>
+  </div>
+</footer>
+
 <script>
-function set(l){document.body.classList.toggle('ar',l==='ar');document.documentElement.dir=l==='ar'?'rtl':'ltr';
-document.getElementById('b-en').setAttribute('aria-pressed',l==='en');
-document.getElementById('b-ar').setAttribute('aria-pressed',l==='ar');}
-document.getElementById('b-en').onclick=()=>set('en');
-document.getElementById('b-ar').onclick=()=>set('ar');
-if(location.hash==='#ar')set('ar');
+(function () {
+  var strip = document.getElementById('live');
+  if (!strip || !window.fetch) { return; }
+  var num = new Intl.NumberFormat('en-US');
+  function rate(v) {
+    if (typeof v !== 'number' || !isFinite(v)) { return '—'; }
+    if (v >= 1e9) { return (v / 1e9).toFixed(2) + ' GH/s'; }
+    if (v >= 1e6) { return (v / 1e6).toFixed(2) + ' MH/s'; }
+    if (v >= 1e3) { return (v / 1e3).toFixed(2) + ' kH/s'; }
+    return Math.round(v) + ' H/s';
+  }
+  function put(id, text) {
+    var el = document.getElementById(id);
+    if (el) { el.textContent = text; }
+  }
+  fetch('/explorer/api/network', { cache: 'no-store' })
+    .then(function (res) {
+      if (!res.ok) { throw new Error('HTTP ' + res.status); }
+      return res.json();
+    })
+    .then(function (d) {
+      if (!d || typeof d.height !== 'number') { throw new Error('unexpected payload'); }
+      put('stat-height', num.format(d.height));
+      var measured = d.hashrateMeasured === true && typeof d.hashrate === 'number' && isFinite(d.hashrate) && d.hashrate > 0;
+      put('stat-hashrate', measured ? rate(d.hashrate) : '\u2014');
+      var cell = document.getElementById('cell-hashrate');
+      if (cell) {
+        if (measured) { cell.removeAttribute('title'); }
+        else { cell.setAttribute('title', 'The node has no measured window yet, so no hashrate is shown.'); }
+      }
+      put('stat-difficulty', typeof d.difficulty === 'number' ? num.format(d.difficulty) : '—');
+      put('stat-target', (d.targetSeconds || 30) + ' s');
+      strip.hidden = false;
+    })
+    .catch(function () {
+      strip.hidden = true;
+    });
+})();
 </script>
-</body></html>
+</body>
+</html>
