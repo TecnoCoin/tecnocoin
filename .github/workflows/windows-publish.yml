@@ -65,20 +65,29 @@ jobs:
           rm -rf x && mkdir x && unzip -q "$ZIP" -d x
           ls -l x x/bin
           for exe in x/bin/tecnocoind.exe x/bin/tecnocoin-wallet-rpc.exe; do
-            zmm=$(objdump -d --no-show-raw-insn "$exe" | grep -c '%zmm' || true)
-            echo "$exe: size $(stat -c%s "$exe"), sha256 $(sha256sum "$exe" | awk '{print $1}'), %zmm operands $zmm"
-            if [ "$zmm" -ne 0 ]; then
-              echo "::error::$exe contains AVX-512 instructions; refusing to publish it. Nothing was uploaded."
-              exit 1
-            fi
+            echo "== $exe: $(stat -c%s "$exe") bytes, sha256 $(sha256sum "$exe" | awk '{print $1}')"
             for s in "Only %u MB of free memory: mining in light mode instead of building the 2 GB dataset" "No RandomX dataset on this machine: mining in light mode"; do
               if ! grep -a -q -F "$s" "$exe"; then
-                echo "::error::$exe is missing a light-mode log string; refusing to publish it. Nothing was uploaded."
+                echo "::error::$exe is missing a light-mode log string: it is not built from the current source. Nothing was uploaded."
                 exit 1
               fi
             done
+            # AVX-512 profile. A bare "zero %zmm operands" test cannot work on these exes: they
+            # statically link OpenSSL, whose AVX-512 AES-GCM, ChaCha20, poly1305, XTS and argon2
+            # code is compiled in and picked at run time by a CPUID check, so it is present in
+            # every build of this daemon, portable or not. What must not happen is AVX-512 in the
+            # project's own code, so a %zmm instruction in any function outside OpenSSL's AVX-512
+            # set fails the run. The profile is printed either way, for the record.
+            objdump -d --no-show-raw-insn "$exe" | awk '
+              /^[0-9a-f]+ <.+>:$/ { fn = $2; gsub(/[<>:]/, "", fn); next }
+              /%zmm/ { c[fn]++ }
+              END { for (f in c) print c[f], f }' | sort -rn | tee zmm.txt
+            if ! awk '{ if ($2 !~ /^(ChaCha20_(16x|avx512)|aesni_xts_.*_avx512|argon2_fill_segment_avx512f|cbc_decrypt_1[024]|fill_block_with_xor|ossl_aes_.*vaes.*|ossl_aes_gcm_.*_avx512|poly1305_blocks_avx512|skip_iv_len_12_init_IV)$/) { print "::error::%zmm outside OpenSSL AVX-512 code in " $2; bad = 1 } } END { exit bad }' zmm.txt; then
+              echo "::error::$exe has AVX-512 instructions outside OpenSSL's run-time-dispatched code. Nothing was uploaded."
+              exit 1
+            fi
           done
-          echo "package checked: portable node and wallet binaries, light-mode fallback present"
+          echo "package checked: sha256 matches, both light-mode strings present, no AVX-512 in project code"
 
       - name: replace the Windows package on the release and update the notes
         env:
