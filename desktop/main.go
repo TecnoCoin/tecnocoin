@@ -63,8 +63,17 @@ func appMain() {
 		noBrowser = flag.Bool("no-browser", false, "do not open the browser")
 		uiMode    = flag.String("ui", defaultUI(), "interface to use: native (a real window) or browser")
 		crashTest = flag.Bool("crash-test", false, "internal: check that the crash handler works, then exit")
+		poolURL   = flag.String("pool", defaultPoolURL, "mining pool for the pool button (host:port)")
+		applyDir  = flag.String("apply-update", "", "internal: install a staged update into this folder, then start the program there")
+		updLog    = flag.String("update-log", "", "internal: where the updater writes its log")
 	)
 	flag.Parse()
+
+	// The updater runs as the new program, after the old one has exited.
+	if *applyDir != "" {
+		applyUpdate(*applyDir, *updLog)
+		return
+	}
 
 	dir, err := resolveDataDir(*dataDir)
 	usedFallback := false
@@ -90,11 +99,13 @@ func appMain() {
 
 	slog.SetDir(dir)
 	slog.Stage("start: data folder resolved: %s", dir)
+	// A finished update leaves its staged copy behind; nothing runs from it now.
+	cleanUpdateDir(dir)
 	if *crashTest {
 		panic("crash handler test: this panic is intentional")
 	}
 
-	app := &App{dataDir: dir, peer: *peer, demo: *demo, token: randomToken()}
+	app := &App{dataDir: dir, peer: *peer, pool: *poolURL, demo: *demo, token: randomToken()}
 	app.deferNodeStart = *uiMode == "native" && runtime.GOOS == "windows"
 	app.logf("TecnoCoin Desktop starting (data folder: %s)", dir)
 	if usedFallback {
@@ -291,6 +302,7 @@ type App struct {
 	dataDir        string
 	deferNodeStart bool
 	peer           string
+	pool           string
 	demo           bool
 	token          string
 	backend        Backend
@@ -300,6 +312,9 @@ type App struct {
 
 	pollMu   sync.Mutex
 	lastPoll time.Time
+
+	updMu sync.Mutex
+	upd   UpdateState
 }
 
 // watchIdle stops the program when the interface has not been polled for a while, which is what
@@ -495,6 +510,39 @@ func (a *App) routes() http.Handler {
 			return
 		}
 		writeJSON(w, 200, map[string]any{"ok": true})
+	}))
+
+	mux.HandleFunc("/api/pool/start", a.guard(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Threads int `json:"threads"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeErr(w, 400, uiErr("badrequest", "bad request"))
+			return
+		}
+		if err := a.backend.StartPoolMining(req.Threads); err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true})
+	}))
+
+	mux.HandleFunc("/api/pool/stop", a.guard(func(w http.ResponseWriter, r *http.Request) {
+		if err := a.backend.StopPoolMining(); err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true})
+	}))
+
+	// The Update button: check the site, verify, install and restart. The
+	// answer usually never arrives because the program restarts.
+	mux.HandleFunc("/api/update", a.guard(func(w http.ResponseWriter, r *http.Request) {
+		if err := a.UpdateNow(); err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "state": a.UpdateState()})
 	}))
 
 	mux.HandleFunc("/api/shutdown", a.guard(func(w http.ResponseWriter, r *http.Request) {

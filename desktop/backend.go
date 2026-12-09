@@ -26,12 +26,16 @@ type Backend interface {
 	Send(address, amountTEC string) (txid, feeTEC string, err error)
 	StartMining(threads int) error
 	StopMining() error
+	StartPoolMining(threads int) error
+	StopPoolMining() error
 	Shutdown()
 }
 
 type State struct {
 	Node      NodeState   `json:"node"`
 	Wallet    WalletState `json:"wallet"`
+	Pool      PoolState   `json:"pool"`
+	Update    UpdateState `json:"update"`
 	Peer      string      `json:"peer"`
 	Demo      bool        `json:"demo"`
 	Ready     bool        `json:"ready"`

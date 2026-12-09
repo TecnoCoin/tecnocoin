@@ -48,6 +48,7 @@ type realBackend struct {
 	noProcesses   bool // set by the self test: talk to stub servers, never start real processes
 	reusedNode    bool // true when an already running node answered on our RPC port
 	lastConns     string
+	pool          *poolMiner
 }
 
 func newRealBackend(app *App) (*realBackend, error) {
@@ -80,6 +81,16 @@ func newRealBackend(app *App) (*realBackend, error) {
 	}
 	app.logf("node: %s", b.nodeExe)
 	app.logf("wallet: %s", b.walletExe)
+
+	// The pool miner is a separate program (xmrig). Without it the pool button
+	// says so instead of failing later.
+	xmrig := findBinary("xmrig")
+	b.pool = newPoolMiner(app, app.pool, xmrig)
+	if xmrig == "" {
+		app.logf("pool: xmrig was not found next to the program, so pool mining is not available in this copy")
+	} else {
+		app.logf("pool: %s", xmrig)
+	}
 
 	if !b.noProcesses && !app.deferNodeStart {
 		go b.startNode()
@@ -637,6 +648,8 @@ func (b *realBackend) State() (State, error) {
 	st.Wallet.Open = open
 	st.Wallet.FounderMatch = founderMatch(st.Wallet.Address)
 	st.Wallet.Wallets = listWallets(b.walletDir)
+	st.Pool = b.pool.State()
+	st.Update = b.app.UpdateState()
 
 	if !st.Ready {
 		return st, nil
@@ -998,6 +1011,13 @@ func (b *realBackend) StartMining(threads int) error {
 	if addr == "" {
 		return uiErr("nowallet", "open your wallet first: mining pays the open wallet's address")
 	}
+	// Solo mining and pool mining both want the CPU, so only one runs at a time.
+	if b.pool != nil {
+		if st := b.pool.State(); st.Running {
+			_ = b.pool.Stop()
+			b.app.logf("pool mining stopped before starting solo mining")
+		}
+	}
 	var info daemonInfo
 	if err := rpcCall(b.daemonURL, "get_info", nil, &info); err != nil {
 		return uiErr("nodenotready", "the node is still starting, try again in a moment")
@@ -1036,10 +1056,40 @@ func (b *realBackend) StopMining() error {
 	return nil
 }
 
+// StartPoolMining mines in the public pool with xmrig, paying the open wallet's
+// address. The node keeps running: the pool needs the chain for nothing, but
+// the wallet and the balance do.
+func (b *realBackend) StartPoolMining(threads int) error {
+	b.mu.Lock()
+	addr := b.walletAddr
+	b.mu.Unlock()
+	if addr == "" {
+		return uiErr("nowallet", "open your wallet first: pool mining pays the open wallet's address")
+	}
+	if b.pool == nil || !b.pool.State().Available {
+		return uiErr("nopoolminer", "xmrig.exe was not found in the bin folder, so pool mining is not available in this copy")
+	}
+	// The node's own miner would compete for the same cores.
+	if err := rpcURI(b.daemonRoot(), "/stop_mining", map[string]any{}, nil); err == nil {
+		b.app.logf("the node's own mining was stopped before pool mining")
+	}
+	return b.pool.Start(threads, addr)
+}
+
+func (b *realBackend) StopPoolMining() error {
+	if b.pool == nil {
+		return nil
+	}
+	return b.pool.Stop()
+}
+
 // ---------- shutdown ----------
 
 func (b *realBackend) Shutdown() {
 	b.app.logf("shutting down")
+	if b.pool != nil {
+		_ = b.pool.Stop()
+	}
 	_ = rpcURI(b.daemonRoot(), "/stop_mining", map[string]any{}, nil)
 	b.mu.Lock()
 	open := b.walletOpen

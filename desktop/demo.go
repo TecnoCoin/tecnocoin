@@ -19,6 +19,8 @@ type demoBackend struct {
 	balance int64 // atomic
 	mining  bool
 	threads int
+	poolOn  bool
+	poolThr int
 	height  int64
 	peers   int
 	started time.Time
@@ -72,6 +74,18 @@ func (d *demoBackend) State() (State, error) {
 		st.Wallet.Locked = "0"
 	}
 	st.Wallet.Wallets = []string{"demo-wallet"}
+	st.Pool = PoolState{
+		Available: true,
+		Running:   d.poolOn,
+		URL:       d.app.pool,
+		Threads:   d.poolThr,
+	}
+	if d.poolOn {
+		st.Pool.Hashrate = formatHashrate(float64(d.poolThr) * 198.0 * 1000)
+		st.Pool.Accepted = int(d.height % 7)
+		st.Pool.Uptime = "2m10s"
+	}
+	st.Update = d.app.UpdateState()
 	return st, nil
 }
 
@@ -192,6 +206,23 @@ func (d *demoBackend) StartMining(threads int) error {
 func (d *demoBackend) StopMining() error {
 	d.mu.Lock()
 	d.mining = false
+	d.mu.Unlock()
+	return nil
+}
+
+func (d *demoBackend) StartPoolMining(threads int) error {
+	if threads < 1 {
+		threads = 1
+	}
+	d.mu.Lock()
+	d.mining, d.poolOn, d.poolThr = false, true, threads
+	d.mu.Unlock()
+	return nil
+}
+
+func (d *demoBackend) StopPoolMining() error {
+	d.mu.Lock()
+	d.poolOn = false
 	d.mu.Unlock()
 	return nil
 }

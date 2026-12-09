@@ -82,6 +82,11 @@ type nativeUI struct {
 	mineBlockLbl *walk.Label
 	minePeersLbl *walk.Label
 	mineStateLbl *walk.Label
+	btnPoolStart *flatButton
+	btnPoolStop  *flatButton
+	poolSpeedLbl *walk.Label
+	poolShares   *walk.Label
+	poolStateLbl *walk.Label
 
 	// settings page
 	dataLbl *walk.Label
@@ -96,6 +101,8 @@ type nativeUI struct {
 	btnCopy, btnPass, btnRescan, btnReconnect, btnClose *flatButton
 	btnOpen, btnCreate, btnRestore, btnSend             *flatButton
 	btnStart, btnStop, btnQuit                          *flatButton
+	btnUpdate                                           *flatButton
+	updLbl                                              *walk.Label
 	btnRecvCopy                                         *flatButton
 
 	texts        []uiText
@@ -780,6 +787,17 @@ func (ui *nativeUI) buildFooter(parent walk.Container) error {
 	_ = f.SetMinMaxSize(walk.Size{Height: ui.px(46)}, walk.Size{Height: ui.px(46)})
 	ui.label(f, "foot.note", fontSmall, colMuted)
 	ui.spacer(f)
+	ui.updLbl = ui.plainLabel(f, "", fontSmall, colMuted)
+	if ui.updLbl != nil {
+		_ = ui.updLbl.SetMinMaxSize(walk.Size{}, walk.Size{Width: ui.px(260)})
+		setLabel(ui.updLbl, ui.T("upd.version", map[string]string{"v": appVersion}))
+	}
+	if b, err := newGhostButton(f, ui.T("upd.btn", nil), 0, ui.updateNow); err == nil {
+		ui.btnUpdate = b
+		ui.texts = append(ui.texts, uiText{button: b, key: "upd.btn"})
+	} else {
+		ui.note("update button", err)
+	}
 	btn, err := newGhostButton(f, ui.T("foot.quit", nil), 0, ui.quit)
 	if err != nil {
 		return err
@@ -1148,6 +1166,31 @@ func (ui *nativeUI) buildMiningCard(parent walk.Container) {
 	ui.minePeersLbl = ui.statCell(srow, "mine.peers")
 	ui.mineStateLbl = ui.plainLabel(card, "", fontSmall, colMuted)
 	ui.label(card, "mine.note", fontSmall, colMuted)
+
+	// Pool mining: the same coin, mined through the public pool with xmrig
+	// instead of by the node. It pays the open wallet's address too.
+	ui.label(card, "mine.pool.title", fontCard, colText)
+	ui.label(card, "mine.pool.lead", fontSmall, colMuted)
+	prow := ui.row(card, 10)
+	if b, err := newFlatButton(prow, ui.T("mine.pool.start", nil), false, 190, ui.startPoolMining); err == nil {
+		ui.btnPoolStart = b
+		ui.texts = append(ui.texts, uiText{button: b, key: "mine.pool.start"})
+	} else {
+		ui.note("pool start button", err)
+	}
+	if b, err := newDangerButton(prow, ui.T("mine.pool.stop", nil), 170, ui.stopPoolMining); err == nil {
+		b.FixWidth(170)
+		ui.btnPoolStop = b
+		ui.texts = append(ui.texts, uiText{button: b, key: "mine.pool.stop"})
+		b.SetVisible(false)
+	} else {
+		ui.note("pool stop button", err)
+	}
+	psrow := ui.row(card, 10)
+	ui.poolSpeedLbl = ui.statCell(psrow, "mine.pool.speed")
+	ui.poolShares = ui.statCell(psrow, "mine.pool.shares")
+	ui.poolStateLbl = ui.plainLabel(card, "", fontSmall, colMuted)
+	ui.label(card, "mine.pool.note", fontSmall, colMuted)
 }
 
 // statCell is one of the small boxes under the mining buttons: a muted caption
@@ -1641,6 +1684,65 @@ func (ui *nativeUI) applyState(st State, err error) {
 		_ = ui.threads.SetValue(float64(node.Threads))
 	}
 
+	// pool mining
+	pool := st.Pool
+	if ui.btnPoolStart != nil {
+		ui.btnPoolStart.SetVisible(!pool.Running)
+	}
+	if ui.btnPoolStop != nil {
+		ui.btnPoolStop.SetVisible(pool.Running)
+	}
+	if ui.poolSpeedLbl != nil {
+		v := dash
+		if pool.Running && pool.Hashrate != "" {
+			v = pool.Hashrate
+		}
+		setLabel(ui.poolSpeedLbl, v)
+	}
+	if ui.poolShares != nil {
+		v := dash
+		if pool.Running {
+			v = fmt.Sprintf("%d/%d", pool.Accepted, pool.Rejected)
+		}
+		setLabel(ui.poolShares, v)
+	}
+	if ui.poolStateLbl != nil {
+		switch {
+		case !pool.Available:
+			setLabel(ui.poolStateLbl, ui.T("err.nopoolminer", nil))
+		case pool.LastError != "":
+			setLabel(ui.poolStateLbl, pool.LastError)
+		case pool.Running:
+			setLabel(ui.poolStateLbl, ui.T("pill.mining", map[string]string{"r": pool.Hashrate})+" · "+pool.Uptime)
+		default:
+			setLabel(ui.poolStateLbl, "")
+		}
+	}
+
+	// the Update button in the footer
+	upd := st.Update
+	if ui.updLbl != nil {
+		switch upd.Status {
+		case "checking":
+			setLabel(ui.updLbl, ui.T("upd.checking", nil))
+		case "latest":
+			setLabel(ui.updLbl, ui.T("upd.latest", map[string]string{"v": upd.Current}))
+		case "downloading":
+			setLabel(ui.updLbl, ui.T("upd.downloading", map[string]string{"v": upd.Version}))
+		case "installing":
+			setLabel(ui.updLbl, ui.T("upd.installing", map[string]string{"v": upd.Version}))
+		case "restarting":
+			setLabel(ui.updLbl, ui.T("upd.restarting", nil))
+		case "failed":
+			setLabel(ui.updLbl, ui.T("upd.failed", map[string]string{"e": upd.Error}))
+		default:
+			setLabel(ui.updLbl, ui.T("upd.version", map[string]string{"v": upd.Current}))
+		}
+	}
+	if ui.btnUpdate != nil {
+		ui.btnUpdate.SetVisible(!upd.Busy)
+	}
+
 	if ui.dataLbl != nil {
 		setLabel(ui.dataLbl, st.Data)
 	}
@@ -1825,6 +1927,52 @@ func (ui *nativeUI) stopMining() {
 			}
 		},
 	)
+}
+
+func (ui *nativeUI) startPoolMining() {
+	threads := 1
+	if ui.threads != nil {
+		threads = int(ui.threads.Value())
+	}
+	if threads < 1 {
+		threads = 1
+	}
+	ui.act(
+		func() error { return ui.backend.StartPoolMining(threads) },
+		func(err error) {
+			if err != nil {
+				ui.fail(err)
+			} else {
+				ui.info(ui.T("t.pool_on", map[string]string{"n": strconv.Itoa(threads)}))
+			}
+		},
+	)
+}
+
+func (ui *nativeUI) stopPoolMining() {
+	ui.act(
+		func() error { return ui.backend.StopPoolMining() },
+		func(err error) {
+			if err != nil {
+				ui.fail(err)
+			} else {
+				ui.info(ui.T("t.pool_off", nil))
+			}
+		},
+	)
+}
+
+// updateNow is the Update button: check the site, verify, install and restart.
+// It runs off the UI thread because it waits on the network.
+func (ui *nativeUI) updateNow() {
+	if ui.app == nil {
+		return
+	}
+	go func() {
+		if err := ui.app.UpdateNow(); err != nil {
+			ui.app.logf("update: %v", err)
+		}
+	}()
 }
 
 func (ui *nativeUI) clearLog() {

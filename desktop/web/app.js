@@ -106,6 +106,22 @@ function render(s) {
     pill.className = "pill";
   }
   $("pill-peers").textContent = t("pill.peers", { n: node.peers || 0 });
+
+  const upd = s.update || {};
+  const updEl = $("upd-status");
+  if (updEl) {
+    switch (upd.status) {
+      case "checking": updEl.textContent = t("upd.checking"); break;
+      case "latest": updEl.textContent = t("upd.latest", { v: upd.current }); break;
+      case "downloading": updEl.textContent = t("upd.downloading", { v: upd.version }); break;
+      case "installing": updEl.textContent = t("upd.installing", { v: upd.version }); break;
+      case "restarting": updEl.textContent = t("upd.restarting"); break;
+      case "failed": updEl.textContent = t("upd.failed", { e: upd.error || "" }); break;
+      default: updEl.textContent = t("upd.version", { v: upd.current || "" });
+    }
+  }
+  const updBtn = $("btn-update");
+  if (updBtn) updBtn.hidden = !!upd.busy;
   const mining = $("pill-mining");
   mining.hidden = !node.mining;
   if (node.mining) mining.textContent = t("pill.mining", { r: node.hashrate || "…" });
@@ -130,6 +146,21 @@ function render(s) {
     $("btn-mine-start").hidden = !!node.mining;
     $("btn-mine-stop").hidden = !node.mining;
     if (node.mining) $("threads").value = node.threads || $("threads").value;
+
+    const pool = s.pool || {};
+    $("btn-pool-start").hidden = !!pool.running;
+    $("btn-pool-stop").hidden = !pool.running;
+    $("pool-hashrate").textContent = pool.running && pool.hashrate ? pool.hashrate : "—";
+    $("pool-shares").textContent = pool.running ? (pool.accepted || 0) + "/" + (pool.rejected || 0) : "—";
+    if (!pool.available) {
+      $("pool-state").textContent = t("err.nopoolminer");
+    } else if (pool.last_error) {
+      $("pool-state").textContent = pool.last_error;
+    } else if (pool.running) {
+      $("pool-state").textContent = (pool.hashrate || "…") + (pool.uptime ? " · " + pool.uptime : "");
+    } else {
+      $("pool-state").textContent = "";
+    }
   } else {
     const sel = $("open-name");
     const list = w.wallets || [];
@@ -336,6 +367,42 @@ async function stopMining() {
   poll();
 }
 
+async function startPoolMining() {
+  let threads = parseInt($("threads").value, 10);
+  if (!threads || threads < 1) threads = 1;
+  if (threads > 64) threads = 64;
+  try {
+    await api("/api/pool/start", { threads: threads });
+    toast(t("t.pool_on", { n: threads }), "ok");
+  } catch (e) {
+    toast(errText(e), "err");
+  }
+  poll();
+}
+
+async function stopPoolMining() {
+  try {
+    await api("/api/pool/stop");
+    toast(t("t.pool_off"), "ok");
+  } catch (e) {
+    toast(errText(e), "err");
+  }
+  poll();
+}
+
+async function doUpdate() {
+  const btn = $("btn-update");
+  btn.disabled = true;
+  try {
+    await api("/api/update");
+  } catch (e) {
+    toast(errText(e), "err");
+  } finally {
+    btn.disabled = false;
+    poll();
+  }
+}
+
 // ---------------- wiring ----------------
 
 function wire() {
@@ -366,6 +433,9 @@ function wire() {
   $("btn-send-cancel").addEventListener("click", () => { $("send-overlay").hidden = true; });
   $("btn-mine-start").addEventListener("click", startMining);
   $("btn-mine-stop").addEventListener("click", stopMining);
+  $("btn-pool-start").addEventListener("click", startPoolMining);
+  $("btn-pool-stop").addEventListener("click", stopPoolMining);
+  $("btn-update").addEventListener("click", doUpdate);
   $("btn-log").addEventListener("click", () => {
     const log = $("log");
     log.hidden = !log.hidden;

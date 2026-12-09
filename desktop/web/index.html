@@ -120,6 +120,19 @@
           <div><span class="k" data-i18n="mine.peers">Peers</span><span class="v" id="peers">—</span></div>
         </div>
         <p class="muted small" data-i18n="mine.note">A reward needs 60 confirmations (about 30 minutes) before it can be spent.</p>
+
+        <h3 class="subhead" data-i18n="mine.pool.title">Pool mining</h3>
+        <p class="muted small" data-i18n="mine.pool.lead">Mine in the public TecnoCoin pool with xmrig. Each share is paid straight to your wallet address.</p>
+        <div class="row">
+          <button id="btn-pool-start" data-i18n="mine.pool.start">Mine in the pool</button>
+          <button class="danger" id="btn-pool-stop" hidden data-i18n="mine.pool.stop">Stop pool mining</button>
+        </div>
+        <div class="stats">
+          <div><span class="k" data-i18n="mine.pool.speed">Pool speed</span><span class="v" id="pool-hashrate">—</span></div>
+          <div><span class="k" data-i18n="mine.pool.shares">Shares</span><span class="v" id="pool-shares">—</span></div>
+        </div>
+        <p class="muted small" id="pool-state"></p>
+        <p class="muted small" data-i18n="mine.pool.note">The pool pays each block straight to your address. Pool mining stops the node's own mining.</p>
       </div>
     </div>
   </section>
@@ -134,7 +147,9 @@
 </main>
 
 <footer>
-  <span data-i18n="foot.note">Runs locally only · no telemetry · nothing leaves your PC</span>
+  <span data-i18n="foot.note">Runs locally · no telemetry · it asks for an update only when you press Update</span>
+  <span class="muted small" id="upd-status"></span>
+  <button class="ghost small" id="btn-update" data-i18n="upd.btn">Update</button>
   <button class="ghost small" id="btn-quit" data-i18n="foot.quit">Quit the program</button>
 </footer>
 
