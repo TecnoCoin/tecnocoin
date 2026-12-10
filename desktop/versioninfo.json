@@ -1,13 +1,13 @@
 {
 	"FixedFileInfo": {
 		"FileVersion": {
-			"Major": 19,
+			"Major": 20,
 			"Minor": 0,
 			"Patch": 0,
 			"Build": 0
 		},
 		"ProductVersion": {
-			"Major": 19,
+			"Major": 20,
 			"Minor": 0,
 			"Patch": 0,
 			"Build": 0
@@ -22,14 +22,14 @@
 		"Comments": "",
 		"CompanyName": "TecnoCoin",
 		"FileDescription": "TecnoCoin Desktop wallet and miner",
-		"FileVersion": "19.0.0.0",
+		"FileVersion": "20.0.0.0",
 		"InternalName": "TecnoCoin",
 		"LegalCopyright": "",
 		"LegalTrademarks": "",
 		"OriginalFilename": "TecnoCoin.exe",
 		"PrivateBuild": "",
 		"ProductName": "TecnoCoin Desktop",
-		"ProductVersion": "19.0.0.0",
+		"ProductVersion": "20.0.0.0",
 		"SpecialBuild": ""
 	},
 	"VarFileInfo": {

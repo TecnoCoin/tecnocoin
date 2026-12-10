@@ -1177,7 +1177,7 @@ func (b *realBackend) friendlyWalletError(err error) error {
 	case strings.Contains(low, "failed to open wallet"):
 		return uiErr("walletfail", "the wallet file could not be opened; the exact reason is in the activity log")
 	case strings.Contains(low, "not enough money") || strings.Contains(low, "not enough unlocked"):
-		return uiErr("funds", "not enough spendable balance. Coins mined need 60 confirmations (about 30 minutes) before they can be spent")
+		return uiErr("funds", "not enough spendable balance. Coins mined need 60 confirmations before they can be spent")
 	case strings.Contains(low, "failed to connect"):
 		return uiErr("nodenotready", "the node is not reachable yet, wait for it to start")
 	}
