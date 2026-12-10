@@ -24,6 +24,7 @@ Nothing here is an offer, a security or a promise of profit, and a balance is no
 - [Running a node](#running-a-node)
 - [Building from source](#building-from-source)
 - [The Windows package](#the-windows-package)
+- [Swapping on BasicSwap](docs/basicswap-integration.md)
 - [Repository layout](#repository-layout)
 - [Licence](#licence)
 
