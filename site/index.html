@@ -40,8 +40,8 @@
     <h1>TecnoCoin is a small proof-of-work chain you can mine from a home computer.</h1>
     <p class="lede">TEC has been producing blocks continuously since launch. There was no presale. Everything below is something you can check yourself.</p>
     <div class="actions">
-      <a class="btn btn-primary" href="https://github.com/TecnoCoin/tecnocoin/releases/download/v18/TecnoCoin-v18-windows.zip" rel="noopener">Download v18 for Windows (app)</a>
-    <a class="btn btn-primary" href="https://github.com/TecnoCoin/tecnocoin/releases/download/v17/TecnoCoin-v17-linux-x86_64.tar.gz" rel="noopener">Download for Linux (node)</a>
+      <a class="btn btn-primary" href="https://github.com/TecnoCoin/tecnocoin/releases/download/v19/TecnoCoin-v19-windows.zip" rel="noopener">Download v19 for Windows (app)</a>
+    <a class="btn btn-primary" href="https://github.com/TecnoCoin/tecnocoin/releases/download/v19/TecnoCoin-v19-linux-x86_64.tar.gz" rel="noopener">Download v19 for Linux (app and node)</a>
       <a class="btn" href="/explorer">Open the block explorer</a>
       <a class="btn" href="/market/">Open the market board</a>
     </div>
@@ -108,7 +108,7 @@
 
   <section class="section wrap" id="mine">
     <h2>How to mine</h2>
-    <p class="section-lede">Three routes. The Windows download is the desktop app: a window with the wallet, solo mining, a <strong>Mine in the pool</strong> button and an <strong>Update</strong> button, and it runs the node for you. The Linux download is the same node and wallet without that app, driven by shell scripts, so take it if you are on Linux or already run mining software.</p>
+    <p class="section-lede">Three routes. The Windows download is the desktop app: a window with the wallet, solo mining, a <strong>Mine in the pool</strong> button and an <strong>Update</strong> button, and it runs the node for you. The Linux download is the same app with a browser interface instead of a window, plus the node, the wallet and xmrig for command-line use, so take it if you are on Linux or already run mining software.</p>
     <p class="fine">v16 is still available on the releases page.</p>
 
     <article class="route">
@@ -119,7 +119,7 @@
       <ol class="steps">
         <li>
           <span class="step-title">Download the package</span>
-          <p><a href="https://github.com/TecnoCoin/tecnocoin/releases/tag/v18" rel="noopener">TecnoCoin v18 for Windows</a> — <code>TecnoCoin-v18-windows.zip</code>, 27,910,116 bytes. This is the desktop app; the zip also carries <code>bin\xmrig.exe</code>, the miner its pool button runs.</p>
+          <p><a href="https://github.com/TecnoCoin/tecnocoin/releases/tag/v19" rel="noopener">TecnoCoin v19 for Windows</a> — <code>TecnoCoin-v19-windows.zip</code>, 28,218,403 bytes. This is the desktop app; the zip also carries <code>bin\xmrig.exe</code>, the miner its pool button runs.</p>
         </li>
         <li>
           <span class="step-title">Check the sha256</span>
@@ -140,27 +140,27 @@
     <article class="route">
       <header class="route-head">
         <span class="route-tag">Route 2</span>
-        <h3>Linux (node and command-line wallet)</h3>
+        <h3>Linux (app, node and command-line wallet)</h3>
       </header>
       <ol>
         <li>
           <span class="step-title">Download the package</span>
-          <p><a href="https://github.com/TecnoCoin/tecnocoin/releases/download/v17/TecnoCoin-v17-linux-x86_64.tar.gz" rel="noopener">TecnoCoin v17 for Linux</a> - <code>TecnoCoin-v17-linux-x86_64.tar.gz</code>, 38,839,601 bytes. It holds the node, the wallet and the command-line tools; it is not the desktop app from Route 1, and it has not changed in v18. Checksums are in <a href="https://github.com/TecnoCoin/tecnocoin/releases/download/v17/SHA256SUMS-linux.txt" rel="noopener">SHA256SUMS-linux.txt</a>.</p>
+          <p><a href="https://github.com/TecnoCoin/tecnocoin/releases/download/v19/TecnoCoin-v19-linux-x86_64.tar.gz" rel="noopener">TecnoCoin v19 for Linux</a> - <code>TecnoCoin-v19-linux-x86_64.tar.gz</code>, 40,339,248 bytes. It holds the same app as Route 1, started by <code>start-TecnoCoin.sh</code> and opened in your browser, and also <code>bin/tecnocoind</code>, <code>bin/tecnocoin-wallet-rpc</code> and <code>bin/xmrig</code> for command-line use. Checksums are in <a href="https://github.com/TecnoCoin/tecnocoin/releases/download/v19/SHA256SUMS-linux.txt" rel="noopener">SHA256SUMS-linux.txt</a>.</p>
         </li>
         <li>
           <span class="step-title">Check the sha256</span>
-          <p>It should be <code>dc2a45067f28622e36b3269307c199074fbc5a9a78037d883be0fc5af5375a6b</code>.</p>
+          <p>It should be <code>badf0bead77c99f231a7bb5739b61e456a27bbb085476e372761e3df6867bc92</code>.</p>
         </li>
         <li>
           <span class="step-title">Unpack and run</span>
-          <pre><code>tar -xzf TecnoCoin-v17-linux-x86_64.tar.gz
-cd TecnoCoin-v17-linux-x86_64-*
-./2-mine.sh</code></pre>
+          <pre><code>mkdir TecnoCoin-v19 && cd TecnoCoin-v19
+tar -xzf ../TecnoCoin-v19-linux-x86_64.tar.gz
+./start-TecnoCoin.sh</code></pre>
           <p>The seed node is already set. Needs glibc 2.34 or newer (Ubuntu 22.04+, Debian 12+); everything else is bundled, so nothing to install or compile.</p>
         </li>
         <li>
           <span class="step-title">To mine</span>
-          <p>The script creates the wallet and prints your address on first run, so there is nothing to set up first.</p>
+          <p>The app opens in your browser on this machine. Create or restore a wallet there, then press <strong>Mine in the pool</strong>; it starts the node, the wallet and the miner for you.</p>
         </li>
       </ol>
       <p class="fine" style="margin-top:16px">With less than about 3 GB of free memory the miner switches to a slower light mode instead of stopping. It keeps running on a small machine, but it finds blocks much less often than a machine with enough RAM.</p>
@@ -200,19 +200,19 @@ cd TecnoCoin-v17-linux-x86_64-*
 </section>
   <section class="section wrap" id="verify">
     <h2>Verify the download</h2>
-    <p class="section-lede">The Windows zip is 27,910,116 bytes and the Linux tarball is 38,839,601 bytes. Their sha256 values are:</p>
+    <p class="section-lede">The Windows zip is 28,218,403 bytes and the Linux tarball is 40,339,248 bytes. Their sha256 values are:</p>
     <div class="hash-box">
-      <p class="hash-label">sha256 — TecnoCoin-v18-windows.zip</p>
-      <code class="hash">13d727e27ca590232fbfb7f5bae1da17b2198c059298e48f18f78b5acf7a8bb9</code>
+      <p class="hash-label">sha256 — TecnoCoin-v19-windows.zip</p>
+      <code class="hash">1f82b2a8ef72ab616a39547bf5b6144798de7c6054c94d91110b2e9376e2a278</code>
     </div>
     <div class="hash-box">
-      <p class="hash-label">sha256 — TecnoCoin-v17-linux-x86_64.tar.gz</p>
-      <code class="hash">dc2a45067f28622e36b3269307c199074fbc5a9a78037d883be0fc5af5375a6b</code>
+      <p class="hash-label">sha256 — TecnoCoin-v19-linux-x86_64.tar.gz</p>
+      <code class="hash">badf0bead77c99f231a7bb5739b61e456a27bbb085476e372761e3df6867bc92</code>
     </div>
     <p>On Windows, in PowerShell, in the folder you downloaded to:</p>
-    <pre><code>Get-FileHash .\TecnoCoin-v18-windows.zip -Algorithm SHA256</code></pre>
+    <pre><code>Get-FileHash .\TecnoCoin-v19-windows.zip -Algorithm SHA256</code></pre>
     <p>On Linux, in the folder you downloaded to:</p>
-    <pre><code>sha256sum TecnoCoin-v17-linux-x86_64.tar.gz</code></pre>
+    <pre><code>sha256sum TecnoCoin-v19-linux-x86_64.tar.gz</code></pre>
     <p>The value it prints should match the hash above, character for character.</p>
   </section>
 
