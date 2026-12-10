@@ -32,8 +32,17 @@ jobs:
           # run on main": that fallback is how the v17 package picked up a stale node binary
           # built before the light-mode fix while the app itself was rebuilt.
           if [ -z "$WIN_RUN_ID" ]; then
-            echo "::error::no windows run id. Dispatch this workflow with run_id = the windows run whose tecnocoin-windows-binaries artifact to package. Refusing to guess."
-            exit 1
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "::error::no windows run id. Dispatch this workflow with run_id = the windows run whose tecnocoin-windows-binaries artifact to package. Refusing to guess."
+              exit 1
+            fi
+            # windows.yml ignores desktop/** by design, so a desktop-only push has no windows run
+            # and no binaries to package. Build and self-test the app, then skip the packaging steps
+            # instead of failing on a missing run id. To package a desktop-only change, dispatch this
+            # workflow with run_id = the windows run that supplies the binaries.
+            echo "no windows run id on this $GITHUB_EVENT_NAME event: building and self-testing the app, packaging steps will be skipped."
+            echo "WIN_RUN_ID=" >> "$GITHUB_ENV"
+            exit 0
           fi
           echo "windows run id: $WIN_RUN_ID"
           echo "WIN_RUN_ID=$WIN_RUN_ID" >> "$GITHUB_ENV"
@@ -52,6 +61,7 @@ jobs:
         working-directory: desktop
         run: go build -trimpath -ldflags "-H=windowsgui -s -w" -o TecnoCoin.exe .
       - name: Download the node and wallet binaries from the Windows build
+        if: env.WIN_RUN_ID != ''
         uses: actions/download-artifact@v4
         with:
           name: tecnocoin-windows-binaries
@@ -59,6 +69,7 @@ jobs:
           github-token: ${{ github.token }}
           path: desktop/bin
       - name: refuse a node binary that is not the portable one from that run
+        if: env.WIN_RUN_ID != ''
         working-directory: desktop
         shell: bash
         run: |
@@ -73,6 +84,7 @@ jobs:
             echo "$exe: both light-mode strings present, $(stat -c%s "$exe") bytes, sha256 $(sha256sum "$exe" | awk '{print $1}')"
           done
       - name: Package
+        if: env.WIN_RUN_ID != ''
         working-directory: desktop
         shell: pwsh
         run: |
@@ -84,6 +96,7 @@ jobs:
           Compress-Archive -Path package\* -DestinationPath TecnoCoin-win64.zip -Force
           Get-FileHash TecnoCoin-win64.zip, TecnoCoin.exe, bin\tecnocoind.exe, bin\tecnocoin-wallet-rpc.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Tee-Object -FilePath SHA256SUMS-desktop.txt
       - name: Smoke test the packaged app against the real node and wallet binaries (local only, no seed)
+        if: env.WIN_RUN_ID != ''
         shell: pwsh
         working-directory: desktop
         run: |
@@ -130,6 +143,7 @@ jobs:
           }
           if (-not $ok) { throw 'smoke test failed' }
       - uses: actions/upload-artifact@v4
+        if: env.WIN_RUN_ID != ''
         with:
           name: tecnocoin-desktop-win64
           path: |
