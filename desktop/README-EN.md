@@ -47,7 +47,7 @@ If you lose the words and keep the password you can still open the wallet on the
 1. Set **Threads**: leave one or two cores for the system. A 4-core PC gets 2, an 8-core PC gets 4.
 2. Click **Start mining**. The node connects to the network and mines to the open wallet's address.
 3. **Stop mining** stops the mining; the node keeps running.
-4. A mined reward needs **60 confirmations (about 30 minutes)** before it can be spent. Coins sent to you need 10 confirmations.
+4. A mined reward needs **60 confirmations** before it can be spent. Coins sent to you need 10 confirmations.
 
 ## Mining in the pool
 
