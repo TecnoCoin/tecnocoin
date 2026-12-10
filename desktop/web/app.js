@@ -101,6 +101,11 @@ function render(s) {
       ? t("pill.synced", { h: h })
       : t("pill.syncing", { h: h, t: target });
     pill.className = "pill " + (synced ? "ok" : "warn");
+  } else if (node.status === "down") {
+    // The node answered before and has gone quiet: that is not a node that is
+    // still starting, and the user needs to know the difference.
+    pill.textContent = t("pill.stopped");
+    pill.className = "pill warn";
   } else {
     pill.textContent = t("pill.starting");
     pill.className = "pill";

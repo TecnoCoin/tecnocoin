@@ -48,6 +48,7 @@ type realBackend struct {
 	noProcesses   bool // set by the self test: talk to stub servers, never start real processes
 	reusedNode    bool // true when an already running node answered on our RPC port
 	lastConns     string
+	nodeAnswered  bool // the daemon has answered get_info at least once on this run
 	pool          *poolMiner
 }
 
@@ -657,6 +658,9 @@ func (b *realBackend) State() (State, error) {
 
 	var info daemonInfo
 	if err := rpcCallWithin(b.daemonURL, "get_info", nil, &info, 5*time.Second); err == nil {
+		b.mu.Lock()
+		b.nodeAnswered = true
+		b.mu.Unlock()
 		st.Node.Running = true
 		st.Node.Height = info.Height
 		st.Node.Target = info.TargetHeight
@@ -667,7 +671,17 @@ func (b *realBackend) State() (State, error) {
 		st.Node.TopHash = info.TopBlockHash
 		st.Node.Nettype = info.Nettype
 	} else {
-		st.Node.Status = "starting"
+		// A daemon that answered before and has gone quiet is not starting:
+		// saying "starting" with height 0 leaves a first-time user with nothing
+		// to act on.
+		b.mu.Lock()
+		answered := b.nodeAnswered
+		b.mu.Unlock()
+		if answered {
+			st.Node.Status = "down"
+		} else {
+			st.Node.Status = "starting"
+		}
 	}
 
 	var conns struct {
@@ -909,6 +923,10 @@ func (b *realBackend) OpenWallet(name, password string) error {
 	name, err := normalizeWalletName(name)
 	if err != nil {
 		return err
+	}
+	if _, statErr := os.Stat(filepath.Join(b.walletDir, name+".keys")); os.IsNotExist(statErr) {
+		b.app.logf("no wallet file at %s", filepath.Join(b.walletDir, name+".keys"))
+		return uiErr("nowalletfile", "there is no wallet with that name on this PC")
 	}
 	if err := b.ensureWalletRPC(); err != nil {
 		return err
