@@ -252,6 +252,10 @@ async function restoreWallet() {
   if (pass.length < 8) return toast(t("t.short"), "err");
   if (pass !== pass2) return toast(t("t.mismatch"), "err");
   if (seed.split(" ").filter(Boolean).length !== 25) return toast(t("t.need25"), "err");
+  if (state && state.wallet && state.wallet.open) {
+    const file = (state.data_dir || "") + "/wallets/" + state.wallet.name + ".keys";
+    if (!window.confirm(t("restore.closes", { file: file }))) return;
+  }
   const btn = $("btn-restore");
   btn.disabled = true;
   try {
@@ -418,7 +422,21 @@ function wire() {
 
   $("btn-create").addEventListener("click", createWallet);
   $("btn-open").addEventListener("click", openWallet);
-  $("btn-restore").addEventListener("click", restoreWallet);
+  // The page going away is the moment the window closes, the tab closes or the phone sleeps.
+// Ask the program to stop now instead of leaving the miner running until the idle watchdog
+// notices: graceful=1 stops the miner at once and gives a reloading page a few seconds to
+// poll again before the node and the wallet are stopped too.
+window.addEventListener("pagehide", () => {
+  try {
+    fetch("/api/shutdown?graceful=1", {
+      method: "POST",
+      headers: { "X-App-Token": TOKEN },
+      keepalive: true,
+    });
+  } catch (e) { /* the page is going away; nothing to report to */ }
+});
+
+$("btn-restore").addEventListener("click", restoreWallet);
   $("toggle-restore").addEventListener("click", (e) => {
     e.preventDefault();
     const card = $("restorecard");

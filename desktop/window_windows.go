@@ -2098,6 +2098,11 @@ func (ui *nativeUI) restoreWallet() {
 		ui.fail(uiErr("seedwords", "25"))
 		return
 	}
+	if file := ui.backend.WalletFile(); file != "" {
+		if walk.MsgBox(ui.mw, ui.T("app.title", nil), ui.T("restore.closes", map[string]string{"file": file}), walk.MsgBoxYesNo|walk.MsgBoxIconQuestion) != walk.DlgCmdYes {
+			return
+		}
+	}
 	ui.act(
 		func() error { return ui.backend.RestoreWallet(name, p1, words) },
 		func(err error) {

@@ -547,8 +547,25 @@ func (a *App) routes() http.Handler {
 
 	mux.HandleFunc("/api/shutdown", a.guard(func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"ok": true})
+		graceful := r.URL.Query().Get("graceful") == "1"
 		go func() {
-			time.Sleep(300 * time.Millisecond)
+			if graceful {
+				// The page went away. Stop the miner now, so nothing keeps hashing after the
+				// window is gone, then wait a few seconds: a page that was only reloading polls
+				// again in that time, and this shutdown is called off.
+				_ = a.backend.StopPoolMining()
+				a.touchPoll()
+				time.Sleep(15 * time.Second)
+				a.pollMu.Lock()
+				idle := time.Since(a.lastPoll)
+				a.pollMu.Unlock()
+				if idle < 10*time.Second {
+					a.logf("the interface came back, not shutting down")
+					return
+				}
+			} else {
+				time.Sleep(300 * time.Millisecond)
+			}
 			a.backend.Shutdown()
 			os.Exit(0)
 		}()

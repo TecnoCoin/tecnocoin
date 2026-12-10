@@ -28,6 +28,7 @@ type Backend interface {
 	StopMining() error
 	StartPoolMining(threads int) error
 	StopPoolMining() error
+	WalletFile() string
 	Shutdown()
 }
 

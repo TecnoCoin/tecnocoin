@@ -227,4 +227,6 @@ func (d *demoBackend) StopPoolMining() error {
 	return nil
 }
 
+func (d *demoBackend) WalletFile() string { return "" }
+
 func (d *demoBackend) Shutdown() {}

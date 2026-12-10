@@ -809,10 +809,16 @@ func (b *realBackend) RestoreWallet(name, password, seed string) error {
 		return err
 	}
 	b.mu.Lock()
-	already := b.walletOpen
+	already, was := b.walletOpen, b.walletName
 	b.mu.Unlock()
 	if already {
-		return uiErr("walletopen", "a wallet is already open, close it first")
+		// The interface asks first, and says which wallet it is closing and where its file
+		// stays. Here the close is only carried out: the keys file is not touched, so the
+		// wallet can be opened again from the same name.
+		if err := b.CloseWallet(); err != nil {
+			return err
+		}
+		b.app.logf("closed the open wallet %q before restoring %q; its file stays at %s", was, name, filepath.Join(b.walletDir, was+".keys"))
 	}
 	if err := rpcCall(b.walletURL, "restore_deterministic_wallet", map[string]any{
 		"filename": name, "password": password, "seed": seed,
@@ -944,6 +950,18 @@ func (b *realBackend) setWalletOpen(name string) {
 	b.walletName = name
 	b.walletAddr = addr.Address
 	b.mu.Unlock()
+}
+
+// WalletFile is the path of the open wallet's keys file, or "" when no wallet is open. The
+// interface shows it in the confirmation before a restore closes that wallet.
+func (b *realBackend) WalletFile() string {
+	b.mu.Lock()
+	name, open := b.walletName, b.walletOpen
+	b.mu.Unlock()
+	if !open || name == "" {
+		return ""
+	}
+	return filepath.Join(b.walletDir, name+".keys")
 }
 
 func (b *realBackend) CloseWallet() error {
