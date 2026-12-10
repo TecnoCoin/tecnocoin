@@ -122,17 +122,21 @@
         <p class="muted small" data-i18n="mine.note">A reward needs 60 confirmations (about 30 minutes) before it can be spent.</p>
 
         <h3 class="subhead" data-i18n="mine.pool.title">Pool mining</h3>
-        <p class="muted small" data-i18n="mine.pool.lead">Mine in the public TecnoCoin pool with xmrig. Each share is paid straight to your wallet address.</p>
+        <p class="muted small" data-i18n="mine.pool.lead">Mine in the public TecnoCoin pool with xmrig. The pool runs PPLNS: every block reward is shared over the last 268 shares.</p>
         <div class="row">
           <button id="btn-pool-start" data-i18n="mine.pool.start">Mine in the pool</button>
           <button class="danger" id="btn-pool-stop" hidden data-i18n="mine.pool.stop">Stop pool mining</button>
         </div>
         <div class="stats">
           <div><span class="k" data-i18n="mine.pool.speed">Pool speed</span><span class="v" id="pool-hashrate">—</span></div>
-          <div><span class="k" data-i18n="mine.pool.shares">Shares</span><span class="v" id="pool-shares">—</span></div>
+          <div><span class="k" data-i18n="mine.pool.accepted">Accepted</span><span class="v" id="pool-accepted">—</span></div>
+          <div><span class="k" data-i18n="mine.pool.rejected">Rejected</span><span class="v" id="pool-rejected">—</span></div>
         </div>
         <p class="muted small" id="pool-state"></p>
-        <p class="muted small" data-i18n="mine.pool.note">The pool pays each block straight to your address. Pool mining stops the node's own mining.</p>
+        <p class="muted small" data-i18n="mine.pool.first">The first share can take a while. That is normal.</p>
+        <p class="muted small" data-i18n="mine.pool.min">The pool keeps the reward in its own wallet and sends it to your address when your balance reaches 0.5 TEC.</p>
+        <p class="muted small" data-i18n="mine.pool.close">Closing the window stops the miner.</p>
+        <p class="muted small" data-i18n="mine.pool.note">Pool mining stops the node's own mining.</p>
       </div>
     </div>
   </section>

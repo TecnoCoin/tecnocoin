@@ -125,7 +125,7 @@ func (p *poolMiner) Start(threads int, address string) error {
 	}
 	if p.exe == "" {
 		p.mu.Unlock()
-		return uiErr("nopoolminer", "xmrig.exe was not found in the bin folder, so pool mining is not available in this copy")
+		return uiErr("nopoolminer", "xmrig was not found in the bin folder, so pool mining is not available in this copy")
 	}
 	port := freePort()
 	// xmrig takes these in --name=value form; the space form is not read for

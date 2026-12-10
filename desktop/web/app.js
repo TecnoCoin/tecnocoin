@@ -151,7 +151,8 @@ function render(s) {
     $("btn-pool-start").hidden = !!pool.running;
     $("btn-pool-stop").hidden = !pool.running;
     $("pool-hashrate").textContent = pool.running && pool.hashrate ? pool.hashrate : "—";
-    $("pool-shares").textContent = pool.running ? (pool.accepted || 0) + "/" + (pool.rejected || 0) : "—";
+    $("pool-accepted").textContent = pool.running ? String(pool.accepted || 0) : "—";
+    $("pool-rejected").textContent = pool.running ? String(pool.rejected || 0) : "—";
     if (!pool.available) {
       $("pool-state").textContent = t("err.nopoolminer");
     } else if (pool.last_error) {

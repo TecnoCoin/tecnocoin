@@ -241,7 +241,7 @@ func (b *realBackend) ensureWalletRPC() error {
 	}
 	if b.walletExe == "" {
 		b.mu.Unlock()
-		return uiErr("binary", "tecnocoin-wallet-rpc.exe was not found")
+		return uiErr("binary", "tecnocoin-wallet-rpc was not found in the bin folder")
 	}
 	args := []string{
 		"--rpc-bind-ip", "127.0.0.1",
@@ -953,6 +953,15 @@ func (b *realBackend) CloseWallet() error {
 	if !open {
 		return nil
 	}
+	// Both miners are logged in with the open wallet's address, so they stop
+	// before the address goes away instead of hashing for a closed wallet.
+	if b.pool != nil {
+		if st := b.pool.State(); st.Running {
+			_ = b.pool.Stop()
+			b.app.logf("pool mining stopped because the wallet was closed")
+		}
+	}
+	_ = b.StopMining()
 	_ = rpcCall(b.walletURL, "store", nil, nil)
 	if err := rpcCall(b.walletURL, "close_wallet", nil, nil); err != nil {
 		return b.friendlyWalletError(err)
@@ -1067,7 +1076,7 @@ func (b *realBackend) StartPoolMining(threads int) error {
 		return uiErr("nowallet", "open your wallet first: pool mining pays the open wallet's address")
 	}
 	if b.pool == nil || !b.pool.State().Available {
-		return uiErr("nopoolminer", "xmrig.exe was not found in the bin folder, so pool mining is not available in this copy")
+		return uiErr("nopoolminer", "xmrig was not found in the bin folder, so pool mining is not available in this copy")
 	}
 	// The node's own miner would compete for the same cores.
 	if err := rpcURI(b.daemonRoot(), "/stop_mining", map[string]any{}, nil); err == nil {

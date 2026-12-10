@@ -84,9 +84,10 @@ type nativeUI struct {
 	mineStateLbl *walk.Label
 	btnPoolStart *flatButton
 	btnPoolStop  *flatButton
-	poolSpeedLbl *walk.Label
-	poolShares   *walk.Label
-	poolStateLbl *walk.Label
+	poolSpeedLbl    *walk.Label
+	poolAcceptedLbl *walk.Label
+	poolRejectedLbl *walk.Label
+	poolStateLbl    *walk.Label
 
 	// settings page
 	dataLbl *walk.Label
@@ -1188,8 +1189,12 @@ func (ui *nativeUI) buildMiningCard(parent walk.Container) {
 	}
 	psrow := ui.row(card, 10)
 	ui.poolSpeedLbl = ui.statCell(psrow, "mine.pool.speed")
-	ui.poolShares = ui.statCell(psrow, "mine.pool.shares")
+	ui.poolAcceptedLbl = ui.statCell(psrow, "mine.pool.accepted")
+	ui.poolRejectedLbl = ui.statCell(psrow, "mine.pool.rejected")
 	ui.poolStateLbl = ui.plainLabel(card, "", fontSmall, colMuted)
+	ui.label(card, "mine.pool.first", fontSmall, colMuted)
+	ui.label(card, "mine.pool.min", fontSmall, colMuted)
+	ui.label(card, "mine.pool.close", fontSmall, colMuted)
 	ui.label(card, "mine.pool.note", fontSmall, colMuted)
 }
 
@@ -1699,12 +1704,19 @@ func (ui *nativeUI) applyState(st State, err error) {
 		}
 		setLabel(ui.poolSpeedLbl, v)
 	}
-	if ui.poolShares != nil {
+	if ui.poolAcceptedLbl != nil {
 		v := dash
 		if pool.Running {
-			v = fmt.Sprintf("%d/%d", pool.Accepted, pool.Rejected)
+			v = fmt.Sprintf("%d", pool.Accepted)
 		}
-		setLabel(ui.poolShares, v)
+		setLabel(ui.poolAcceptedLbl, v)
+	}
+	if ui.poolRejectedLbl != nil {
+		v := dash
+		if pool.Running {
+			v = fmt.Sprintf("%d", pool.Rejected)
+		}
+		setLabel(ui.poolRejectedLbl, v)
 	}
 	if ui.poolStateLbl != nil {
 		switch {
