@@ -85,7 +85,7 @@ func appMain() {
 		}
 	}
 	if err != nil {
-		fatal("cannot create the data folder: %v", err)
+		fatal("cannot create the data folder: %v. Unpack the program into a folder you can write to, such as your home folder, and start it again", err)
 	}
 
 	if *selftest {
@@ -256,8 +256,15 @@ func openBrowser(url string) {
 		cmd = exec.Command("xdg-open", url)
 	}
 	if err := cmd.Start(); err != nil {
-		log.Printf("could not open the browser automatically: %v", err)
+		log.Printf("could not open a browser automatically: %v", err)
+		log.Printf("open this address in your browser: %s", url)
+		return
 	}
+	go func() {
+		if err := cmd.Wait(); err != nil {
+			log.Printf("could not open a browser automatically; open this address in your browser: %s", url)
+		}
+	}()
 }
 
 // openBrowserWindows opens the interface in its own window (Edge or Chrome app mode),
