@@ -364,6 +364,18 @@ func (ui *nativeUI) page(name string) *walk.Composite {
 // ---------- lifecycle ----------
 
 func runNativeUI(app *App, backend Backend) {
+	// Register the Win95 common controls (which include the tooltip class)
+	// before walk builds anything. walk's own one-time init asks for the
+	// link, listview, progress, tab and treeview classes only, and the
+	// tooltip class is the one walk needs first: without it, a process that
+	// did not get comctl32 6 through an application manifest fails while the
+	// main window is being built. The application manifest is embedded now,
+	// so this is the second line of defence.
+	var icc win.INITCOMMONCONTROLSEX
+	icc.DwSize = uint32(unsafe.Sizeof(icc))
+	icc.DwICC = win.ICC_WIN95_CLASSES
+	win.InitCommonControlsEx(&icc)
+
 	initFonts()
 	ui := &nativeUI{app: app, backend: backend, lang: "en", stop: make(chan struct{})}
 	if !ui.build() {
