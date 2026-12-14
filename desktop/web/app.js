@@ -150,6 +150,19 @@ function render(s) {
     $("peers").textContent = node.peers || 0;
     $("btn-mine-start").hidden = !!node.mining;
     $("btn-mine-stop").hidden = !node.mining;
+    // Solo mining only makes sense on a node that has caught up: a block found
+    // on a stale tip is thrown away. Keep the button shut and say why.
+    const canMine = !!node.running && !node.syncing;
+    $("btn-mine-start").disabled = !node.mining && !canMine;
+    const syncEl = $("mine-sync");
+    if (syncEl) {
+      if (!node.mining && !canMine) {
+        syncEl.textContent = t("mine.syncwait", { h: node.height || 0, t: node.target_height || 0 });
+        syncEl.hidden = false;
+      } else {
+        syncEl.hidden = true;
+      }
+    }
     if (node.mining) $("threads").value = node.threads || $("threads").value;
 
     const pool = s.pool || {};

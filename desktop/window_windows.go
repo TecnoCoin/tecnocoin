@@ -77,13 +77,13 @@ type nativeUI struct {
 	recvAddr   *walk.LineEdit
 
 	// mining page
-	threads      *walk.NumberEdit
-	mineSpeedLbl *walk.Label
-	mineBlockLbl *walk.Label
-	minePeersLbl *walk.Label
-	mineStateLbl *walk.Label
-	btnPoolStart *flatButton
-	btnPoolStop  *flatButton
+	threads         *walk.NumberEdit
+	mineSpeedLbl    *walk.Label
+	mineBlockLbl    *walk.Label
+	minePeersLbl    *walk.Label
+	mineStateLbl    *walk.Label
+	btnPoolStart    *flatButton
+	btnPoolStop     *flatButton
 	poolSpeedLbl    *walk.Label
 	poolAcceptedLbl *walk.Label
 	poolRejectedLbl *walk.Label
@@ -1673,6 +1673,10 @@ func (ui *nativeUI) applyState(st State, err error) {
 
 	if ui.btnStart != nil {
 		ui.btnStart.SetVisible(!node.Mining)
+		// Solo mining on a node that has not caught up throws the block away.
+		// Keep the button shut until the daemon reports itself synchronized.
+		canMine := node.Running && !node.Syncing
+		ui.btnStart.SetEnabled(!node.Mining && canMine)
 	}
 	if ui.btnStop != nil {
 		ui.btnStop.SetVisible(node.Mining)
@@ -1691,9 +1695,12 @@ func (ui *nativeUI) applyState(st State, err error) {
 		setLabel(ui.mineSpeedLbl, speed)
 	}
 	if ui.mineStateLbl != nil {
-		if node.Mining {
+		switch {
+		case node.Mining:
 			setLabel(ui.mineStateLbl, ui.T("pill.mining", map[string]string{"r": node.Hashrate}))
-		} else {
+		case !node.Running || node.Syncing:
+			setLabel(ui.mineStateLbl, ui.T("mine.syncwait", map[string]string{"h": itoa(node.Height), "t": itoa(node.Target)}))
+		default:
 			setLabel(ui.mineStateLbl, "")
 		}
 	}
